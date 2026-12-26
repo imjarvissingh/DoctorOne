@@ -19,7 +19,7 @@ Each track is recorded independently, and progress in one approves nothing in an
 | Security               | No code security scan or independent review is recorded.                                                                                                                                                                   |
 | Clinical approval      | Pending. Symptom assessment is off.                                                                                                                                                                                        |
 | Legal review           | Pending.                                                                                                                                                                                                                   |
-| Deployment and release | Nothing is deployed. Release is blocked.                                                                                                                                                                                   |
+| Deployment and release | The website is on Vercel behind Vercel sign-in, so it is not public. No API or database hosting is recorded, and no production host is selected. Release is blocked.                                                       |
 
 ## The build against these documents
 
