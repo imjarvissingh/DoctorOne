@@ -1,8 +1,6 @@
-import { createRequire } from 'node:module';
+import pg from 'pg';
 
-// pg is installed for the API workspace; resolve it from there.
-const require = createRequire(new URL('../../apps/api/package.json', import.meta.url));
-const { Client } = require('pg');
+const { Client } = pg;
 
 export function requireEnv(name) {
   const value = process.env[name];

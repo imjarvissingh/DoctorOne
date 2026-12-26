@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<health-topics total="2">
+  <health-topic title="Sample Topic" url="https://medlineplus.gov/sampletopic.html" id="1" language="English">
+    <full-summary>&lt;p&gt;First paragraph with a &lt;a href="https://example.test"&gt;link&lt;/a&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;One &amp;amp; two&lt;/li&gt;&lt;/ul&gt;&lt;script&gt;bad()&lt;/script&gt;</full-summary>
+    <site title="Other site" url="https://example.test/other"><organization>Someone else</organization></site>
+  </health-topic>
+  <health-topic title="Tema de muestra" url="https://medlineplus.gov/spanish/x.html" id="2" language="Spanish">
+    <full-summary>&lt;p&gt;Texto&lt;/p&gt;</full-summary>
+  </health-topic>
+</health-topics>
