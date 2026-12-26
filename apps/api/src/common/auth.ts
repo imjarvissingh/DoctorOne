@@ -7,7 +7,7 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Role } from '@doctorone/contracts';
+import type { Role, SecondFactorState } from '@doctorone/contracts';
 import type { Request } from 'express';
 import { Database, type Actor } from '../db/database';
 import { ApiException } from './errors';
@@ -15,6 +15,8 @@ import { ApiException } from './errors';
 export interface SignedIn extends Actor {
   email: string;
   tokenHash: Buffer;
+  emailVerified: boolean;
+  secondFactorEnrolled: boolean;
 }
 
 export const hashToken = (token: string): Buffer => createHash('sha256').update(token).digest();
@@ -51,6 +53,37 @@ export async function verifyPassword(password: string, stored: string): Promise<
 const ROLES = 'roles';
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES, roles);
 
+const UNVERIFIED = 'allow-unverified';
+const BEFORE_SECOND_FACTOR = 'allow-before-second-factor';
+/** Open to an account whose email address is not verified yet. */
+export const AllowUnverified = () => SetMetadata(UNVERIFIED, true);
+/** Open to a reviewer who has given only the password. */
+export const AllowBeforeSecondFactor = () => SetMetadata(BEFORE_SECOND_FACTOR, true);
+
+export interface SessionRow {
+  account_id: string;
+  role: Role;
+  email: string;
+  family_id: string;
+  usable: boolean;
+  revoked: boolean;
+  email_verified: boolean;
+  second_factor_enrolled: boolean;
+  second_factor_at: Date | null;
+  second_factor_passed: boolean;
+}
+
+/** What a client still has to do before the account is fully signed in. */
+export function secondFactorState(
+  role: Role,
+  enrolled: boolean,
+  passed: boolean,
+): SecondFactorState {
+  if (role !== 'reviewer') return 'not_required';
+  if (!enrolled) return 'set_up';
+  return passed ? 'done' : 'needed';
+}
+
 /** Resolves the session in the database on every request, so revocation is immediate. */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -66,16 +99,33 @@ export class AuthGuard implements CanActivate {
     const tokenHash = hashToken(token);
     const row = await this.db.tx(async (db) => {
       const result = await db.query('select * from identity.resolve_session($1)', [tokenHash]);
-      return result.rows[0] as
-        { account_id: string; role: Role; email: string; usable: boolean } | undefined;
+      return result.rows[0] as SessionRow | undefined;
     });
     if (!row?.usable) throw new ApiException('UNAUTHENTICATED');
-    const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const meta = <T>(key: string) =>
+      this.reflector.getAllAndOverride<T | undefined>(key, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+    const roles = meta<Role[]>(ROLES);
     if (roles && !roles.includes(row.role)) throw new ApiException('FORBIDDEN');
-    request.actor = { accountId: row.account_id, role: row.role, email: row.email, tokenHash };
+    // Every guarded route asks for the full sign-in unless it says otherwise.
+    if (row.role === 'reviewer') {
+      if (!row.second_factor_passed && !meta(BEFORE_SECOND_FACTOR)) {
+        throw new ApiException('SECOND_FACTOR_REQUIRED');
+      }
+    } else if (!row.email_verified && !meta(UNVERIFIED)) {
+      throw new ApiException('EMAIL_UNVERIFIED');
+    }
+    request.actor = {
+      accountId: row.account_id,
+      role: row.role,
+      email: row.email,
+      tokenHash,
+      emailVerified: row.email_verified,
+      secondFactorEnrolled: row.second_factor_enrolled,
+      secondFactor: row.second_factor_passed,
+    };
     return true;
   }
 }

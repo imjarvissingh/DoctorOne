@@ -23,7 +23,7 @@ export default async function Page({
   const { locale, t } = await pageLocale(params);
   const { m, edit } = await searchParams;
   const user = await currentUser();
-  if (!user || (user.role !== 'doctor' && user.role !== 'hospital')) {
+  if (!user?.emailVerified || (user.role !== 'doctor' && user.role !== 'hospital')) {
     redirect(`/${locale}/account`);
   }
   const client = await api();

@@ -17,6 +17,7 @@
     "db:seed:synthetic": "node scripts/db-seed-synthetic.mjs",
     "db:local-setup": "node scripts/db-local-setup.mjs",
     "reviewer:create": "node scripts/create-reviewer.mjs",
+    "reviewer:reset-second-factor": "node scripts/reset-second-factor.mjs",
     "import:hospitals": "node scripts/import-hospitals.mjs",
     "import:conditions": "node scripts/import-conditions.mjs",
     "condition:publish": "node scripts/publish-condition.mjs",

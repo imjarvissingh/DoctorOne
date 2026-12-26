@@ -1,11 +1,20 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { authenticatorCode, mailedCode } from './codes';
 
 const password = `test-only-${randomUUID()}`;
 const reviewer = `reviewer-${randomUUID()}@example.test`;
+const mailDir = path.join(tmpdir(), 'doctorone-e2e-mail');
+
+const verifyEmail = async (page: Page, email: string) => {
+  await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
+  await page.getByLabel('Six-digit code').fill(mailedCode(mailDir, email));
+  await page.getByRole('button', { name: 'Verify email' }).click();
+};
 
 const emergency = async (page: Page) => {
   await expect(page.locator('a[href="tel:112"]')).toBeVisible();
@@ -93,6 +102,8 @@ test('a doctor signs up, a reviewer approves, and the listing is public', async 
   await signUp.getByLabel('I am a').selectOption('doctor');
   await signUp.getByLabel('I am 18 or older').check();
   await signUp.getByRole('button', { name: 'Create account' }).click();
+  await accessible(page);
+  await verifyEmail(page, email);
   await expect(page.getByRole('heading', { name: 'Saved history' })).toBeVisible();
   await accessible(page);
 
@@ -127,6 +138,19 @@ test('a doctor signs up, a reviewer approves, and the listing is public', async 
   await signIn.getByLabel('Email').fill(reviewer);
   await signIn.getByLabel('Password').fill(password);
   await signIn.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Second sign-in step' })).toBeVisible();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(page.getByText('A code was sent to your email.')).toBeVisible();
+  await page.getByLabel('Six-digit code').fill(mailedCode(mailDir, reviewer));
+  await page.getByRole('button', { name: 'Set up authenticator' }).click();
+  await expect(page.getByRole('link', { name: 'Open in authenticator app' })).toBeVisible();
+  const secret = await page.locator('main code').innerText();
+  await page.getByLabel('Six-digit code').fill(authenticatorCode(secret));
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+  await accessible(page);
+  await page.getByRole('link', { name: 'I have saved them' }).click();
   await page.getByRole('link', { name: 'Review' }).click();
   await accessible(page);
   const download = page.waitForEvent('download');
@@ -145,11 +169,13 @@ test('a person can give access, export their data and delete the account', async
   const signUp = page
     .locator('form')
     .filter({ has: page.getByRole('button', { name: 'Create account' }) });
+  const email = `patient-${randomUUID()}@example.test`;
   await page.goto('/en/account');
-  await signUp.getByLabel('Email').fill(`patient-${randomUUID()}@example.test`);
+  await signUp.getByLabel('Email').fill(email);
   await signUp.getByLabel('Password').fill(password);
   await signUp.getByLabel('I am 18 or older').check();
   await signUp.getByRole('button', { name: 'Create account' }).click();
+  await verifyEmail(page, email);
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(page.getByText('Saving history is on.')).toBeVisible();
   const download = page.waitForEvent('download');

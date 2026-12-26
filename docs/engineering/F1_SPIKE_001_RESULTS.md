@@ -61,9 +61,7 @@ Expo's tooling. No code security scan has been run.
 
 Found in the review of this build and not fixed yet:
 
-- Email addresses are not verified, so someone can sign up with another person's address and receive
-  access that was meant for them.
-- Reviewers have no second sign-in step, which DO-SECURITY requires for administrators.
+- No mail provider is set up, so no real email has been sent. The owner chooses one (see the README).
 - There is no password change or reset, no "sign out everywhere" and no operator tool to disable an
   account.
 - A reviewer can approve a request that has no proof document.
