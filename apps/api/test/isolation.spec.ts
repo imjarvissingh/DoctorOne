@@ -6,10 +6,18 @@ import { APP_URL, owner, resetDatabase } from './helpers';
 const [alice, bob, carer, reviewer] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
 let db: Client;
 
-async function as<T>(actor: string, work: () => Promise<T>, end = 'commit'): Promise<T> {
+async function as<T>(
+  actor: string,
+  work: () => Promise<T>,
+  end = 'commit',
+  secondFactor = 'on',
+): Promise<T> {
   await db.query('begin');
   try {
-    await db.query(`select set_config('app.actor_id', $1, true)`, [actor]);
+    await db.query(
+      `select set_config('app.actor_id', $1, true), set_config('app.second_factor', $2, true)`,
+      [actor, secondFactor],
+    );
     const result = await work();
     await db.query(end);
     return result;
@@ -36,8 +44,9 @@ beforeAll(async () => {
       [reviewer, 'reviewer'],
     ]) {
       await admin.query(
-        `insert into identity.account (id, email, password_hash, role, adult_confirmed_at)
-         values ($1, $2, 'unused', $3, now())`,
+        `insert into identity.account
+           (id, email, password_hash, role, adult_confirmed_at, email_verified_at)
+         values ($1, $2, 'unused', $3, now(), now())`,
         [id, `${id}@example.test`, role],
       );
     }
@@ -132,6 +141,8 @@ it('D5: a revocation waits for a delegated read already running', async () => {
 it('D6: only a live reviewer can use review functions and read documents', async () => {
   const decide = () => db.query('select verification.decide_claim($1, true)', [randomUUID()]);
   await expect(as(bob, decide)).rejects.toThrow(/reviewer required/);
+  // A reviewer who has given only the password is not yet a reviewer.
+  await expect(as(reviewer, decide, 'commit', 'off')).rejects.toThrow(/reviewer required/);
   await as(reviewer, decide);
   await owner((admin) =>
     admin.query('update identity.account set disabled_at = now() where id = $1', [reviewer]),
@@ -146,6 +157,10 @@ it('D7: the runtime role cannot take over, change policies or write listings', a
     'drop policy own_claims on verification.claim',
     `update directory.site set verification_state = 'verified'`,
     'delete from identity.audit_event',
+    'select * from identity.second_factor',
+    'select * from identity.email_code',
+    'update identity.account set email_verified_at = now()',
+    `select identity.mark_session('\\x00')`,
     `select verification.apply_listing(null, null, '{}'::jsonb, true, null)`,
   ]) {
     await expect(db.query(sql)).rejects.toThrow(/permission denied|must be owner/);

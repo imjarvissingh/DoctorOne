@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { auth, OWNER_URL, PASSWORD, resetDatabase, startApp } from './helpers';
+import { auth, enrol, OWNER_URL, PASSWORD, resetDatabase, startApp } from './helpers';
 
 const root = path.resolve(__dirname, '../../..');
 const run = (script: string, args: string[], env: Record<string, string> = {}) =>
@@ -62,6 +62,11 @@ it('creates a reviewer who can sign in', async () => {
     .post('/v1/auth/login')
     .send({ email, password: PASSWORD })
     .expect(200);
-  expect(session.body.role).toBe('reviewer');
+  expect(session.body).toMatchObject({ role: 'reviewer', secondFactor: 'set_up' });
+  await request(server).get('/v1/admin/verifications').set(auth(session.body)).expect(403);
+  await enrol(app, session.body);
   await request(server).get('/v1/admin/verifications').set(auth(session.body)).expect(200);
+
+  run('reset-second-factor.mjs', [], { REVIEWER_EMAIL: email });
+  await request(server).get('/v1/admin/verifications').set(auth(session.body)).expect(401);
 });

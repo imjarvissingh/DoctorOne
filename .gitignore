@@ -10,6 +10,8 @@ test-results/
 *.tsbuildinfo
 next-env.d.ts
 .env*.local
+# Mail written to disk in local development: it holds sign-in codes.
+.mail/
 
 # The Python template below ignores any folder called lib/; this project uses lib/ for source.
 # Byte-compiled / optimized / DLL files

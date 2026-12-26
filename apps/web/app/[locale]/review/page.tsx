@@ -24,7 +24,7 @@ export default async function Page({
   const { locale, t } = await pageLocale(params);
   const { m } = await searchParams;
   const user = await currentUser();
-  if (user?.role !== 'reviewer') redirect(`/${locale}/account`);
+  if (user?.role !== 'reviewer' || user.secondFactor !== 'done') redirect(`/${locale}/account`);
   const client = await api();
   const [claims, reports, drafts] = await Promise.all([
     client.reviewClaims(),

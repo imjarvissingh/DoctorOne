@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const owner =
@@ -23,6 +25,7 @@ export default defineConfig({
         PORT: '3101',
         ALLOW_SYNTHETIC: 'true',
         RATE_LIMIT: 'off',
+        MAIL_SINK_DIR: path.join(tmpdir(), 'doctorone-e2e-mail'),
       },
     },
     {

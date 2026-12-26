@@ -6,6 +6,8 @@ import { CONFIG, type Config } from '../config';
 export interface Actor {
   accountId: string;
   role: Role;
+  /** This session passed the second sign-in step. */
+  secondFactor?: boolean;
 }
 
 export interface TxOptions {
@@ -40,11 +42,13 @@ export class Database implements OnModuleDestroy {
         `select set_config('app.actor_id', $1, true),
                 set_config('app.allow_synthetic', $2, true),
                 set_config('app.show_unverified', $3, true),
+                set_config('app.second_factor', $4, true),
                 set_config('statement_timeout', '10s', true)`,
         [
           options.actor?.accountId ?? '',
           this.config.allowSynthetic ? 'on' : 'off',
           options.showUnverified ? 'on' : 'off',
+          options.actor?.secondFactor ? 'on' : 'off',
         ],
       );
       const result = await work(client);

@@ -44,6 +44,17 @@ pnpm --filter @doctorone/mobile start                      # Android app, needs 
 To make a reviewer account, set `REVIEWER_EMAIL` and `REVIEWER_PASSWORD` in your shell and run
 `pnpm reviewer:create`.
 
+### Sign-in
+
+- **New accounts** verify their email address with a six-digit code before they can use anything
+  beyond deleting or downloading the account. An address left unverified for a day can be signed up
+  again.
+- **Reviewers** also need an authenticator app. The first sign-in emails a code, then shows a key to
+  add to the app and ten recovery codes. The second step lasts 12 hours.
+- **Lost authenticator and recovery codes:** set `REVIEWER_EMAIL` and run
+  `pnpm reviewer:reset-second-factor`.
+- **Locally**, mail is not sent. Each message is a file in `.mail/`; read the code there.
+
 ## Checks
 
 The tests empty and rebuild a local database named `doctorone_test`, owned by a role named
@@ -67,6 +78,13 @@ pnpm --filter @doctorone/web run test:e2e    # in a browser; needs Playwright's 
   count per address, so a wrong number either lumps every visitor together or lets a caller choose
   their address. A website reached directly, with no proxy, passes on whatever address a caller
   claims.
+- Set up outgoing mail: choose a mail provider, verify your sending domain (SPF, DKIM, DMARC), and
+  set `MAIL_TRANSPORT=http`, `MAIL_HTTP_URL`, `MAIL_HTTP_TOKEN` and `MAIL_FROM`. The API posts
+  `{from, to, subject, text}` as JSON with a bearer token. A provider that expects another shape
+  needs a small relay, or a new transport in `apps/api/src/mail/mailer.ts`.
+- Set `MFA_ENCRYPTION_KEY` (`openssl rand -base64 32`) and keep it with your other secrets. Losing or
+  changing it means every reviewer sets up the authenticator again, after
+  `pnpm reviewer:reset-second-factor`.
 - The list of what is still open before real data is in
   [the results file](docs/engineering/F1_SPIKE_001_RESULTS.md).
 

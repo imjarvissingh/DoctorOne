@@ -155,7 +155,15 @@ describe('sample and unverified data', () => {
     expect(() =>
       loadConfig({ DATABASE_URL: APP_URL, NODE_ENV: 'production', ALLOW_SYNTHETIC: 'true' }),
     ).toThrow();
-    const production = { DATABASE_URL: APP_URL, NODE_ENV: 'production' };
+    const production = {
+      DATABASE_URL: APP_URL,
+      NODE_ENV: 'production',
+      MAIL_TRANSPORT: 'http',
+      MAIL_HTTP_URL: 'https://mail.example.test/send',
+      MAIL_HTTP_TOKEN: 'not-a-real-token',
+      MAIL_FROM: 'no-reply@example.test',
+      MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+    };
     expect(() => loadConfig(production)).toThrow(/TRUST_PROXY_HOPS/);
     expect(() => loadConfig({ ...production, TRUST_PROXY_HOPS: 'yes' })).toThrow();
     expect(loadConfig({ ...production, TRUST_PROXY_HOPS: '1' }).trustProxyHops).toBe(1);

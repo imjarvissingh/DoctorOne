@@ -7,6 +7,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { json } from 'express';
 import { AccountController } from './accounts/account.controller';
 import { AuthController } from './accounts/auth.controller';
+import { EmailCodes } from './accounts/email-codes';
+import { SignInController } from './accounts/sign-in.controller';
 import { AdminController } from './admin/admin.controller';
 import { AuthGuard } from './common/auth';
 import { ErrorFilter } from './common/errors';
@@ -20,12 +22,13 @@ import { HealthController } from './health/health.controller';
 import { HistoryController } from './history/history.controller';
 import { ClaimsController } from './providers/claims.controller';
 import { ClaimsService } from './providers/claims.service';
+import { createMailer, MAILER, type Mailer } from './mail/mailer';
 import { ReportsController } from './reports/reports.controller';
 import { SymptomsController } from './symptoms/symptoms.controller';
 
 @Module({})
 export class AppModule {
-  static register(config: Config): DynamicModule {
+  static register(config: Config, mailer = createMailer(config.mail)): DynamicModule {
     return {
       module: AppModule,
       imports: [
@@ -41,6 +44,7 @@ export class AppModule {
         SymptomsController,
         ConditionsController,
         AuthController,
+        SignInController,
         AccountController,
         HistoryController,
         ClaimsController,
@@ -48,6 +52,8 @@ export class AppModule {
       ],
       providers: [
         { provide: CONFIG, useValue: config },
+        { provide: MAILER, useValue: mailer },
+        EmailCodes,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         Database,
         DirectoryService,
@@ -61,8 +67,10 @@ export class AppModule {
 export async function createApp(
   config: Config,
   log: (line: string) => void = (line) => console.log(line),
+  mailer?: Mailer,
 ): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config), {
+  const root = AppModule.register(config, mailer);
+  const app = await NestFactory.create<NestExpressApplication>(root, {
     bodyParser: false,
     logger: ['error', 'warn'],
     abortOnError: false,

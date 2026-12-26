@@ -22,7 +22,31 @@ export type Signup = z.input<typeof SignupSchema>;
 export const LoginSchema = z.strictObject({ email: Email, password: z.string().min(1).max(200) });
 export type Login = z.input<typeof LoginSchema>;
 
-export const MeSchema = z.object({ accountId: z.uuid(), email: z.string(), role: RoleSchema });
+/** `set_up` and `needed` mean a reviewer has given only the password so far. */
+export const SECOND_FACTOR_STATES = ['not_required', 'set_up', 'needed', 'done'] as const;
+export type SecondFactorState = (typeof SECOND_FACTOR_STATES)[number];
+
+const SixDigits = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/);
+export const CodeSchema = z.strictObject({ code: SixDigits });
+export const SecondFactorSchema = z.union([
+  CodeSchema,
+  z.strictObject({ recoveryCode: z.string().trim().min(16).max(40) }),
+]);
+export type SecondFactorProof = z.input<typeof SecondFactorSchema>;
+export const SecondFactorSetupSchema = z.object({ secret: z.string(), uri: z.string() });
+export type SecondFactorSetup = z.infer<typeof SecondFactorSetupSchema>;
+export const RecoveryCodesSchema = z.object({ recoveryCodes: z.array(z.string()) });
+
+export const MeSchema = z.object({
+  accountId: z.uuid(),
+  email: z.string(),
+  role: RoleSchema,
+  emailVerified: z.boolean(),
+  secondFactor: z.enum(SECOND_FACTOR_STATES),
+});
 export type Me = z.infer<typeof MeSchema>;
 
 export const SessionSchema = MeSchema.extend({ token: z.string(), expiresAt: z.iso.datetime() });
