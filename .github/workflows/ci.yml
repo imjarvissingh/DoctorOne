@@ -1,0 +1,55 @@
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          # A throwaway database inside this job. Not a secret.
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Create the test database
+        env:
+          PGPASSWORD: ci-only
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
+            -c "create role doctorone_owner login createrole password 'local-only'" \
+            -c "create database doctorone_test owner doctorone_owner"
+          psql -h 127.0.0.1 -U postgres -d doctorone_test -v ON_ERROR_STOP=1 \
+            -c "create extension postgis" -c "create extension pg_trgm"
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Android JavaScript bundle
+        run: pnpm --filter @doctorone/mobile run bundle
+      - name: Website over HTTP
+        run: pnpm --filter @doctorone/web run test:http
+      - name: Website in a browser
+        run: |
+          pnpm --filter @doctorone/web exec playwright install --with-deps chromium
+          pnpm --filter @doctorone/web run test:e2e
+      - name: Known vulnerabilities
+        run: pnpm audit --prod --audit-level high

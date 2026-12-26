@@ -1,0 +1,16 @@
+format-version: 1.2
+
+[Term]
+id: DOID:0000001
+name: sample disease
+def: "A made-up disease with a \"quoted\" word." [url:https\://example.test]
+
+[Term]
+id: DOID:0000002
+name: obsolete sample
+def: "Old." []
+is_obsolete: true
+
+[Term]
+id: DOID:0000003
+name: sample without definition

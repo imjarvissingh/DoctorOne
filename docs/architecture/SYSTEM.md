@@ -8,7 +8,7 @@ status: review-required
 
 All modules, endpoints and entities are logical proposals. Clients call the REST boundary with validated contracts. The API authenticates private requests, authorizes actions and owns transactions. Clients never hold privileged database credentials.
 
-~~~mermaid
+```mermaid
 flowchart TD
   Clients --> API
   API --> Directory
@@ -22,7 +22,7 @@ flowchart TD
   Verification --> DB
   Identity --> DB
   Gate --> Bundle[Immutable authorized snapshot]
-~~~
+```
 
 The pure deterministic TypeScript engine consumes a verified snapshot and normalized inputs without I/O. The orchestrator enforces [SAFETY](../SAFETY.md) and rechecks disclosure authority. Matching traverses only reviewed relational edges. Directory search is a separate request. No directory or commercial dependency enters the clinical pipeline.
 
