@@ -1,6 +1,6 @@
 import { ApiError } from '@doctorone/contracts';
-import { notFound } from 'next/navigation';
 import { day } from '../../../../components/Listing';
+import { Missing } from '../../../../components/Missing';
 import { api } from '../../../../lib/api';
 import { pageLocale } from '../../../../lib/locale';
 
@@ -14,9 +14,10 @@ export default async function Page({
   const { locale, t } = await pageLocale(params);
   const { slug } = await params;
   const page = await (await api()).condition(slug, locale).catch((error: unknown) => {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return null;
     throw error;
   });
+  if (!page) return <Missing locale={locale} t={t} />;
   return (
     <article>
       <h1>{page.title}</h1>

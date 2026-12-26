@@ -37,6 +37,7 @@ export const en = {
   viewProfile: 'View details',
   back: 'Back to search',
   notFound: 'This listing is not available.',
+  pageMissing: 'This page is not available.',
   reportTitle: 'Report a mistake in this listing',
   reportReason: 'What is wrong?',
   reportSubmit: 'Send report',

@@ -141,11 +141,15 @@ test('every public page shows 112, its language and safe headers', async () => {
   }
 });
 
-test('an unknown address is not found and still shows 112', async () => {
+test('an unknown address says so and still shows 112, without JavaScript', async () => {
   const guest = person();
-  for (const url of ['/nowhere', '/en/nowhere', '/hi/health/nowhere']) {
+  for (const [url, shown] of [
+    ['/nowhere', 'This page is not available.'],
+    ['/en/nowhere/at/all', 'This page is not available.'],
+    ['/hi/health/nowhere', 'यह पेज उपलब्ध नहीं है।'],
+  ]) {
     const p = await guest.page(url);
-    assert.equal(p.status, 404, url);
+    assert.equal(p.root.querySelector('h1')?.text, shown, url);
     assert.ok(p.root.querySelector('a[href="tel:112"]'), `112 missing on ${url}`);
   }
 });

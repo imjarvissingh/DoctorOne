@@ -40,6 +40,7 @@ export const hi: Messages = {
   viewProfile: 'विवरण देखें',
   back: 'खोज पर वापस जाएँ',
   notFound: 'यह सूची उपलब्ध नहीं है।',
+  pageMissing: 'यह पेज उपलब्ध नहीं है।',
   reportTitle: 'इस सूची में गलती की सूचना दें',
   reportReason: 'क्या गलत है?',
   reportSubmit: 'सूचना भेजें',

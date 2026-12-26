@@ -16,7 +16,7 @@ export default async function Layout({
   children: ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  // An unknown address still gets this frame, so its "not found" page shows the 112 line.
+  // An unknown language still gets this frame while the page redirects.
   const requested = (await params).locale;
   const locale = isLocale(requested) ? requested : 'en';
   const t = messages[locale];
