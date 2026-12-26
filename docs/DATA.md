@@ -1,3 +1,17 @@
-# Data and provenance
-Logical model (not implemented): symptom(id, locale labels, synonyms); condition(id, localized content); specialty; age_band; clinical_rule(version, predicate schema, action, evidence_id, approval, effective dates); condition_symptom(condition_id,symptom_id,age_band_id,evidence_id); condition_specialty; source(id, url, license, version, retrieved_at, reviewer, status); knowledge_release(immutable manifest, checksum, approval); provider; facility; provider_facility; facility_service; credential; verification_event; locality/geo; user; role_membership; dependent_profile; consent_event; optional assessment_record; audit_event. FK/unique/check constraints, UTC timestamps, versioning, indexes and geospatial search; separate restricted schemas for health/identity data. No real patient records in fixtures.
-Source candidates (not licensed or integrated): ABDM HPR/HFR, NMC, NABH, PM-JAY, MoHFW, ICMR, WHO, OpenStreetMap. For each verify authority, reuse/redistribution terms, access, rate limits, completeness, freshness and clinical review. No scraping protected sources or copying copyrighted content. Registry starts empty; approved sources only. Pipeline: staging → normalize → deduplicate → human verification → publish → refresh/revoke. Distinguish self-reported vs verified and stale vs unknown; record per-field provenance. No claims of national coverage without evidence.
+---
+document_id: DO-DATA
+version: 0.3.1
+status: review-required
+---
+
+# Logical model and provenance
+
+OWN-001 establishes `supabase/migrations/` as the sole reviewed SQL history. One executor under migration_owner applies ordered changes. No ORM history or runtime DDL. Use foreign keys, uniqueness, checks, UTC events and spatial and similarity indexes. Separate restricted identity, credential and health records.
+
+* Directory links provider, facility, site, service and effective specialty history. Record source, authority, rights, version, retrieval, reviewer, verification events and freshness per field. Stage authorized datasets, normalize, deduplicate and manually verify before publication. Self-reported or unknown → pending → verified → stale or revoked. Only currently verified active sites and capabilities qualify. Exclude uncertain status. OWN-004 leaves expiry and moderation thresholds unset. Listing reports enter human review with correction, appeal and audit.
+* Identity links actor, subject, membership, consent, delegation and optional history session. Credential evidence stays private. Maintain erasure tombstones and minimal audit events separately.
+* Knowledge connects localized symptoms, conditions and specialties by evidence-versioned edges. Draft → reviewed → signed candidate → eligible only under live controls. Revocation excludes a release permanently. Store authorization separately from revocation events and stop state. The cohort schema belongs to SAFETY.
+
+Registry starts empty. No protected scraping or claims of national coverage. See [rights gates](RISK_REGISTER.md).
+
+> [Clinical restrictions](SAFETY.md) apply throughout. Public assessment and synthetic exposure are prohibited. No approved production rules, validated probabilities or clinical validation. Directory work is independent. Licensing, professional and legal/regulatory review remain pending.

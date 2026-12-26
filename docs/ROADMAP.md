@@ -1,2 +1,13 @@
-# Roadmap
-F0 documentation baseline (current); F1 foundation: compatible pinned workspace, local DB, migrations, CI, placeholder clients, auth/roles and feature flags; F2 knowledge schema and review tools (synthetic fixtures); F3 directory ingestion and verification pilot; F4 assessment implementation behind flag with clinical reference and safety validation; F5 patient web/Android UX; F6 provider/admin dashboards; F7 qualification and approved limited release; F8 commercial expansion. Dependencies: F1 → F2/F3; F2 → F4; F3/F4 → F5; F1/F3 → F6; all required → F7. Provider-only pilot may be proposed separately. Each phase needs issue, scoped PR, traceability, test evidence and approval. First task F1 only; no provisioning, live imports or production release without authorization.
+---
+document_id: DO-ROADMAP
+version: 0.3.1
+status: review-required
+---
+
+# Delivery dependencies
+
+F0 documentation review → separately authorized F1-SPIKE-001 → evidence review → approved F1 foundation. F2 synthetic knowledge tooling and F3 synthetic directory can then proceed independently. F4 private engine work needs F2. F5 user journeys depend on their respective modules. F6 provider and admin workflows depend on F3. F7 qualification applies per release scope. F8 optional professional services remain deferred.
+
+Each phase requires bounded authorization, reviewed PR, evidence and rollback. Real ingestion and public releases have separate gates. Booking, teleconsultation, payment, pharmacy, record integration and iOS remain outside this baseline.
+
+> [Clinical restrictions](SAFETY.md) apply throughout. Public assessment and synthetic exposure are prohibited. No approved production rules, validated probabilities or clinical validation. Directory work is independent. Licensing, professional and legal/regulatory review remain pending.

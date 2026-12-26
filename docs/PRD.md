@@ -1,16 +1,46 @@
-# Product requirements v0.1
-Approved scope: India-first, web + Android, English/Hindi, optional accounts, hybrid data sourcing, deterministic hybrid medical engine, phased delivery.
-| ID | Requirement | Acceptance |
-|---|---|---|
-| P01 | Guest search | Browse conditions/providers without account; no persistent symptom history by default |
-| P02 | Age-specific assessment | Structured age, duration, symptom confirmation; unknown answers allowed; only approved scope enabled |
-| P03 | Safety triage | Reviewed red flags override matching, uncertainty and outage fail safely; urgent guidance never gated |
-| P04 | Condition information | Possible causes with evidence and uncertainty, no definitive diagnosis or prescriptions |
-| P05 | Doctor search | Specialty/location filters, credential status and last verification visible |
-| P06 | Hospital search | Treatment/department/location filters, facility capabilities and freshness shown; no guaranteed availability |
-| P07 | Optional patient account | Saved providers and opt-in history; caregiver authority and deletion controls |
-| P08 | Provider accounts | Claim profile, submit evidence; edits reviewed, verification not self-assigned |
-| P09 | Admin | Separate reviewer roles, audit, moderation, revoke listings/content |
-| P10 | Localization | English/Hindi parity, reviewed clinical translations, accessibility and low bandwidth |
-| P11 | Fair monetization | Free essentials; premium admin services later; no pay-to-rank |
-MVP includes P01–P10 subject to safety gates. Appointment booking, teleconsultation, payment, records integration, pharmacy, iOS and premium subscriptions deferred. Hinglish synonyms proposed, not approved coverage. Pilot geography and measurable coverage TBD. Guest → search/assessment → appropriate care; independent direct provider search always available.
+---
+document_id: DO-PRD
+version: 0.3.1
+status: review-required
+---
+
+# Requirement registry
+
+[Product boundaries](VISION.md) govern scope. This register retains the research identifiers for traceability. Detailed capabilities and quality criteria are proposals pending review, including optional history, accounts, listing reports and filters. No feature is authorized for implementation here. Clinical requirements describe blocked future scope.
+
+| ID | Capability or constraint | Acceptance probe |
+| --- | --- | --- |
+| P01 | Symptom navigation | inactive response |
+| P02 | Condition information | license review |
+| P03 | Safety precedence | directory outage |
+| P04 | Doctor discovery | specialty search |
+| P05 | Hospital discovery | city and language filters |
+| P06 | Guest access | anonymous browse |
+| P07 | Optional saved history | withdrawal |
+| P08 | Optional provider accounts | foreign edit denial |
+| P09 | Independent verification | D6 |
+| P10 | English and Hindi | bilingual parity |
+| P11 | Approved cohort binding | gap rejection |
+| P12 | Newborn caregiver scope | disabled pathway |
+| P13 | Pediatric safeguards | unsupported scope denial |
+| P14 | Delegated authority | D5 |
+| P15 | Listing correction | moderation review |
+| P16 | Government facility visibility | filter accuracy |
+| P17 | Payment neutrality | invariance |
+| P18 | Privacy and erasure | restore drill |
+| NFR-01 | Live activation checks | halt latency |
+| NFR-02 | Boundary isolation | artificial edges |
+| NFR-03 | Pooled isolation | D1–D7 |
+| NFR-04 | Sensitive transport | sentinel scan |
+| NFR-05 | Live reviewer checks | D6 race |
+| NFR-06 | Android token protection | native failure |
+| NFR-07 | Stable organic order | mutation replay |
+| NFR-08 | India residency evaluation | contract audit |
+| NFR-09 | Erasure after restore | replay proof |
+| NFR-10 | Accessible bilingual UI | manual and automated audit |
+| NFR-11 | Segmented CI | job review |
+| NFR-12 | Independent status tracking | status audit |
+
+See [traceability](TRACEABILITY.md) for gates and [history](CHANGELOG.md) for earlier IDs.
+
+> [Clinical restrictions](SAFETY.md) apply throughout. Public assessment and synthetic exposure are prohibited. No approved production rules, validated probabilities or clinical validation. Directory work is independent. Licensing, professional and legal/regulatory review remain pending.

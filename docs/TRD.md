@@ -1,4 +1,15 @@
-# Technical requirements v0.1
-Selected baseline: pnpm workspace, TypeScript strict, supported Node LTS; separate Next.js App Router web and Expo React Native Android apps; shared Zod contracts, API client, i18n resources and design tokens, not forced shared UI. NestJS modular REST API with OpenAPI; PostgreSQL + PostGIS + pg_trgm, SQL migrations (Supabase CLI), Supabase Auth and private Storage candidate deployment; database access through API with scoped roles/RLS, never privileged client credentials. Validate compatible stable versions, licenses and actual region/cost before pinning. Docker Compose local; GitHub Actions; Vitest for pure packages, Jest/Supertest API, Playwright web, Maestro Android, SQL policy tests. No paid AI, vector DB, separate graph DB, Redis or microservices initially.
-Proposed tree: apps/web, apps/mobile, apps/api; packages/contracts, medical-engine, i18n, api-client, design-tokens; supabase/migrations; docs; tests. API modules: identity, directory, verification, knowledge, assessment, audit. Dependency graph: clients → contracts/client → API → domain services → repositories → Postgres; assessment → immutable approved knowledge snapshot; triage precedes matching; directory independent. Pure engine has no I/O, deterministic outputs, versioned rule bundles; no diagnosis probabilities without calibration. Relational typed edges represent knowledge graph; no graph infrastructure until profiling proves need. API validates payloads, server-side authorization, pagination, timeouts and structured errors. Deployment decision deferred pending privacy, cost and region review; no production data in dev. Proposed targets: p95 read <500ms under agreed pilot load, WCAG 2.2 AA target, backup/restore drill; validate targets before release.
-References: https://docs.expo.dev/guides/monorepos/ ; https://nextjs.org/docs ; https://docs.nestjs.com/ ; https://supabase.com/docs/guides/auth/architecture ; https://www.postgresql.org/docs/current/pgtrgm.html ; https://postgis.net/docs/
+---
+document_id: DO-TRD
+version: 0.3.1
+status: review-required
+---
+
+# Technical direction
+
+Use strict TypeScript in a pnpm monorepo on supported Node.js LTS. Next.js and React serve web. Expo and React Native target Android. Share Zod contracts, generated client types, locale resources and tokens while isolating UI and React peers. F1 determines every supported dependency tuple. All archived pins, minimum patches and “latest” claims require fresh advisory, maintenance and compatibility evidence. No manual Hermes pin.
+
+Use a NestJS modular monolith, REST and OpenAPI, PostgreSQL relational knowledge graph, PostGIS and pg_trgm. DATA governs migration ownership. Drizzle and Supabase Auth are candidates. Keep hosting and storage portable. Cloudflare and OpenNext are unnecessary locally. No extra graph store, Redis, search service or microservices without measured need.
+
+Use conventional NestJS TypeScript and Jest, Playwright and GitHub Actions. Evaluate Maestro for Android and Vitest for pure packages. SWC requires measured parity. See the [system boundaries](architecture/SYSTEM.md) and [experiment](engineering/F1_SPIKE_001.md).
+
+> [Clinical restrictions](SAFETY.md) apply throughout. Public assessment and synthetic exposure are prohibited. No approved production rules, validated probabilities or clinical validation. Directory work is independent. Licensing, professional and legal/regulatory review remain pending.

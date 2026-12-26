@@ -1,2 +1,13 @@
-# Operations
-Local Docker and synthetic seeds; isolated staging and production projects, scoped credentials and no patient data copied into dev. Select hosting only after region, privacy, capacity, cost and backup evaluation. Supabase managed or hardened self-hosted are alternatives, not provisioned. CI uses least privilege, pinned actions and protected main; PR reviews, required checks, no direct force push. Deployment gated by migration review, backup restore test, health checks, rollback plan and explicit approval. Clinical feature flag default off; independently disable assessment without disabling directory. Metrics aggregate only, no sensitive payloads; incident escalation and on-call ownership TBD. No promised free-tier production capacity. Budget and alerts before provisioning.
+---
+document_id: DO-OPERATIONS
+version: 0.3.1
+status: review-required
+---
+
+# Operational qualification
+
+OWN-007 authorizes ₹0. Before any production choice inventory processors, regions, transfers, logs, backups and support access. Evaluate capacity, SLA, restore objectives, infrastructure, clinical review, legal, compliance, translation, audit, moderation and support costs. No assumed free-tier capacity or selected vendor.
+
+Isolate local synthetic work from future staging and production. Require scoped credentials, migration review, rollback, encrypted backup and restore drills. Quarantine restores until current erasure tombstones, revocations and stops are replayed and checked. Monitor aggregate health only. Assign incident and on-call owners, rehearse containment and notification, and obtain release authorization. Directory must remain separable from clinical shutdown.
+
+> [Clinical restrictions](SAFETY.md) apply throughout. Public assessment and synthetic exposure are prohibited. No approved production rules, validated probabilities or clinical validation. Directory work is independent. Licensing, professional and legal/regulatory review remain pending.

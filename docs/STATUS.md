@@ -1,2 +1,13 @@
-# Status — initial baseline
-Observed initial main: 28d6b153e909fac5c484033e0fd0d47ebd1d2f0c; README.md and .gitignore only. No application, migrations, tests, CI or infrastructure verified. Main branch reported unprotected. Documentation proposed; F1 not started. Blockers to public clinical release: licensed data, clinicians, clinical evaluation, legal/privacy review, validated translations, emergency guidance. Provider source access/coverage and budget unverified. Next engineering assignment: inspect baseline and implement bounded F1 compatibility spike with synthetic data only. Record task ID, owner, branch, commit, files, commands/results, blockers, decisions and next dependency after each task. No agent may claim success without evidence.
+---
+document_id: DO-STATUS
+version: 0.3.1
+status: review-required
+---
+
+# Baseline status
+
+DOC-FINAL-001 is a documentation correction awaiting review. No application implementation, migration execution, runtime validation, clinical approval, legal clearance or production release is evidenced. F1 has not run. No hardware is assumed. See [readiness](ENGINEERING_READINESS.md).
+
+Track approval (owner approved for recorded dispositions only), design (architecture proposed), documentation (corrected, verified only for recorded checks), implementation (pending or completed with commit), runtime (validation pending or verified with execution evidence), clinical approval and legal review (each pending), and release (blocked until qualified with signed gate evidence) independently.
+
+> [Clinical restrictions](SAFETY.md) apply throughout. Public assessment and synthetic exposure are prohibited. No approved production rules, validated probabilities or clinical validation. Directory work is independent. Licensing, professional and legal/regulatory review remain pending.
