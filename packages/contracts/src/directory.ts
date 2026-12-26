@@ -35,6 +35,8 @@ export const ProviderSearchSchema = z.strictObject({
   treatment: Code.optional(),
   governmentOnly: z.boolean().optional(),
   location: SearchLocationSchema.optional(),
+  /** Also show records from open directories that DoctorOne has not verified. */
+  includeUnverified: z.boolean().optional(),
   cursor: z.string().max(600).optional(),
   limit: z.number().int().min(1).max(50).default(20),
 });
@@ -56,7 +58,10 @@ export const SiteSchema = z.object({
   phone: z.string().nullable(),
   specialties: z.array(CodedNameSchema),
   treatments: z.array(CodedNameSchema),
-  lastVerifiedAt: z.iso.datetime(),
+  verification: z.enum(['verified', 'unverified']),
+  lastVerifiedAt: z.iso.datetime().nullable(),
+  /** Where an unverified record came from, and the date of that source. */
+  source: z.object({ name: z.string(), asOf: z.iso.date() }).nullable(),
   /** Opening hours and appointment availability are never confirmed by DoctorOne. */
   availability: z.literal('not_confirmed'),
 });

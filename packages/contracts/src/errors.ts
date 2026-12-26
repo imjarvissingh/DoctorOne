@@ -2,7 +2,11 @@ import { z } from 'zod';
 
 export const ERROR_CODES = [
   'VALIDATION_FAILED',
+  'UNAUTHENTICATED',
+  'FORBIDDEN',
   'NOT_FOUND',
+  'CONFLICT',
+  'SIGNUP_FAILED',
   'METHOD_NOT_ALLOWED',
   'PAYLOAD_TOO_LARGE',
   'RATE_LIMITED',
