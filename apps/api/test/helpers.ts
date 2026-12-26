@@ -7,7 +7,9 @@ import { Client } from 'pg';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { hashPassword } from '../src/common/auth';
+import { totp, stepAt } from '../src/common/totp';
 import type { Config } from '../src/config';
+import type { Mail } from '../src/mail/mailer';
 
 const root = path.resolve(__dirname, '../../..');
 export const OWNER_URL =
@@ -55,27 +57,78 @@ export const config = (overrides: Partial<Config> = {}): Config => ({
   showUnverifiedSources: false,
   trustProxyHops: 0,
   rateLimit: false,
+  mail: { transport: 'sink', dir: '/nonexistent' },
+  mfaKey: Buffer.alloc(32, 7),
   ...overrides,
 });
+
+/** Mail the apps under test would have sent. */
+export const outbox: Mail[] = [];
+export function lastCode(to: string): string {
+  const mail = outbox.filter((m) => m.to === to).at(-1);
+  const code = /code is (\d{6})/.exec(mail?.text ?? '')?.[1];
+  if (!code) throw new Error('No code was sent to that address.');
+  return code;
+}
 
 export async function startApp(
   overrides: Partial<Config> = {},
   logs: string[] = [],
 ): Promise<NestExpressApplication> {
-  const app = await createApp(config(overrides), (line) => logs.push(line));
+  const app = await createApp(config(overrides), (line) => logs.push(line), {
+    send: async (mail) => void outbox.push(mail),
+  });
   await app.init();
   return app;
 }
 
 export const PASSWORD = `test-only-${randomUUID()}`;
 
-export async function signUp(app: NestExpressApplication, role: string, email?: string) {
+export async function signUp(
+  app: NestExpressApplication,
+  role: string,
+  email?: string,
+  { verify = true } = {},
+) {
   const address = email ?? `${role}-${randomUUID()}@example.test`;
   const response = await request(app.getHttpServer())
     .post('/v1/auth/signup')
     .send({ email: address, password: PASSWORD, role, adult: true })
     .expect(201);
-  return response.body as { token: string; accountId: string; email: string };
+  const session = response.body as { token: string; accountId: string; email: string };
+  if (verify) {
+    await request(app.getHttpServer())
+      .post('/v1/auth/email/verify')
+      .set(auth(session))
+      .send({ code: lastCode(session.email) })
+      .expect(204);
+  }
+  return session;
+}
+
+/** A current authenticator code for the base32 secret the API handed out. */
+export function authenticatorCode(secret: string, offset = 0): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map((c) => alphabet.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const bytes = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => Number.parseInt(b, 2)));
+  return totp(bytes, stepAt() + offset);
+}
+
+/** Sets up the second step the way a reviewer does, and returns what they would keep. */
+export async function enrol(
+  app: NestExpressApplication,
+  session: { token: string; email: string },
+) {
+  const call = (path: string, body: object = {}) =>
+    request(app.getHttpServer())
+      .post(`/v1/auth/second-factor/${path}`)
+      .set(auth(session))
+      .send(body);
+  await call('email-code').expect(204);
+  const setup = await call('setup', { code: lastCode(session.email) }).expect(200);
+  const secret = setup.body.secret as string;
+  const done = await call('confirm', { code: authenticatorCode(secret) }).expect(200);
+  return { secret, recoveryCodes: done.body.recoveryCodes as string[] };
 }
 
 /** Reviewers cannot self-register, so tests create one the way an operator would. */
@@ -93,7 +146,8 @@ export async function createReviewer(app: NestExpressApplication) {
     .post('/v1/auth/login')
     .send({ email, password: PASSWORD })
     .expect(200);
-  return response.body as { token: string; accountId: string; email: string };
+  const session = response.body as { token: string; accountId: string; email: string };
+  return { ...session, ...(await enrol(app, session)) };
 }
 
 export const auth = (session: { token: string }) => ({ authorization: `Bearer ${session.token}` });

@@ -4,11 +4,14 @@ import {
   DelegationSchema,
   HistorySchema,
   MeSchema,
+  RecoveryCodesSchema,
   ReviewReportSchema,
+  SecondFactorSetupSchema,
   SessionSchema,
   type ClaimRequest,
   type DelegationRequest,
   type Login,
+  type SecondFactorProof,
   type Signup,
 } from './account';
 import { ConditionDraftSchema, ConditionSchema, ConditionSummarySchema } from './conditions';
@@ -114,6 +117,26 @@ export function createApiClient(options: ApiClientOptions) {
     },
     async logout() {
       await send('POST', '/auth/logout');
+    },
+    async sendEmailCode() {
+      await send('POST', '/auth/email/code');
+    },
+    async verifyEmail(code: string) {
+      await send('POST', '/auth/email/verify', { code });
+    },
+    async sendSecondFactorEmailCode() {
+      await send('POST', '/auth/second-factor/email-code');
+    },
+    async setUpSecondFactor(code: string) {
+      return SecondFactorSetupSchema.parse(
+        await send('POST', '/auth/second-factor/setup', { code }),
+      );
+    },
+    async confirmSecondFactor(code: string) {
+      return RecoveryCodesSchema.parse(await send('POST', '/auth/second-factor/confirm', { code }));
+    },
+    async verifySecondFactor(proof: SecondFactorProof) {
+      await send('POST', '/auth/second-factor/verify', proof);
     },
     async me() {
       return MeSchema.parse(await call('/account'));

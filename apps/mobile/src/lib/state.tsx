@@ -19,6 +19,8 @@ interface AppState {
   api: ApiClient;
   user: Me | null;
   signedIn(session: Session): Promise<boolean>;
+  /** Reads the account again, after a sign-in step is completed. */
+  reload(): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -60,6 +62,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setToken(session.token);
       setUser(session);
       return true;
+    },
+    async reload() {
+      setUser(await api.me());
     },
     async signOut() {
       await api.logout().catch(() => undefined);

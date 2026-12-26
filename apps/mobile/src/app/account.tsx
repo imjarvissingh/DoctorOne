@@ -1,16 +1,20 @@
 import {
+  ApiError,
+  CodeSchema,
   DELEGATION_PURPOSES,
   DelegationRequestSchema,
   LEGAL_BASES,
   LoginSchema,
+  SecondFactorSchema,
   SIGNUP_ROLES,
   SignupSchema,
   type Delegation,
   type History,
+  type SecondFactorSetup,
 } from '@doctorone/contracts';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Share } from 'react-native';
+import { Linking, Share } from 'react-native';
 import { day } from '../components/SiteDetails';
 import {
   Body,
@@ -32,7 +36,15 @@ export default function Account() {
   return (
     <Screen>
       <Title>{t.navAccount}</Title>
-      {user ? <SignedIn /> : <SignedOut />}
+      {!user ? (
+        <SignedOut />
+      ) : user.role === 'reviewer' ? (
+        <Reviewer />
+      ) : user.emailVerified ? (
+        <SignedIn />
+      ) : (
+        <VerifyEmail />
+      )}
     </Screen>
   );
 }
@@ -98,6 +110,219 @@ function SignedOut() {
         label={creating ? t.signIn : t.signUp}
         onPress={() => setCreating(!creating)}
       />
+    </>
+  );
+}
+
+/** Shared by the sign-in steps: runs a call and says why it failed. */
+function useCodeStep() {
+  const { t } = useApp();
+  const [message, setMessage] = useState<string | null>(null);
+  const run = async (work: () => Promise<unknown>) => {
+    setMessage(null);
+    try {
+      await work();
+    } catch (error) {
+      const limited = error instanceof ApiError && error.code === 'RATE_LIMITED';
+      setMessage(limited ? t.codeWait : t.codeWrong);
+    }
+  };
+  return { message, setMessage, run };
+}
+
+function CodeField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useApp();
+  return (
+    <Field
+      label={t.codeLabel}
+      value={value}
+      onChangeText={onChange}
+      keyboardType="number-pad"
+      autoComplete="one-time-code"
+      maxLength={6}
+    />
+  );
+}
+
+function VerifyEmail() {
+  const { api, user, t, signOut, reload } = useApp();
+  const { message, setMessage, run } = useCodeStep();
+  const [code, setCode] = useState('');
+  const [confirm, setConfirm] = useState(false);
+
+  if (!user) return null;
+  return (
+    <>
+      <Body>{user.email}</Body>
+      <Heading>{t.verifyTitle}</Heading>
+      <Muted>{t.verifyIntro}</Muted>
+      {message ? <Notice>{message}</Notice> : null}
+      <CodeField value={code} onChange={setCode} />
+      <Button
+        label={t.verifyButton}
+        onPress={() =>
+          void run(async () => {
+            await api.verifyEmail(CodeSchema.parse({ code }).code);
+            await reload();
+          })
+        }
+      />
+      <Button
+        secondary
+        label={t.resendCode}
+        onPress={() =>
+          void run(async () => {
+            await api.sendEmailCode();
+            setMessage(t.codeSent);
+          })
+        }
+      />
+      <Button secondary label={t.signOut} onPress={() => void signOut()} />
+      <ExportData />
+      <Heading>{t.deleteAccount}</Heading>
+      <Check label={t.deleteConfirm} value={confirm} onChange={setConfirm} />
+      <Button
+        secondary
+        disabled={!confirm}
+        label={t.deleteAccount}
+        onPress={() => void api.deleteAccount().then(signOut, () => setMessage(t.actionFailed))}
+      />
+    </>
+  );
+}
+
+function ExportData() {
+  const { api, t } = useApp();
+  const [error, setError] = useState(false);
+  return (
+    <>
+      {error ? <Notice>{t.actionFailed}</Notice> : null}
+      <Button
+        secondary
+        label={t.exportData}
+        onPress={() =>
+          void (async () => {
+            setError(false);
+            try {
+              await Share.share({ message: JSON.stringify(await api.exportAccount(), null, 2) });
+            } catch {
+              setError(true);
+            }
+          })()
+        }
+      />
+    </>
+  );
+}
+
+/** A reviewer gets nothing but the second step until it is passed. */
+function Reviewer() {
+  const { api, user, t, signOut, reload } = useApp();
+  const { message, setMessage, run } = useCodeStep();
+  const [code, setCode] = useState('');
+  const [recovery, setRecovery] = useState('');
+  const [setup, setSetup] = useState<SecondFactorSetup | null>(null);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+
+  if (!user) return null;
+  if (recoveryCodes) {
+    return (
+      <>
+        <Heading>{t.recoveryTitle}</Heading>
+        <Body>{t.recoverySave}</Body>
+        {recoveryCodes.map((value) => (
+          <Body key={value}>{value}</Body>
+        ))}
+        <Button
+          label={t.recoveryDone}
+          onPress={() =>
+            void run(async () => {
+              await reload();
+              setRecoveryCodes(null);
+            })
+          }
+        />
+      </>
+    );
+  }
+  if (user.secondFactor === 'done') return <SignedIn />;
+  const verify = (proof: { code: string } | { recoveryCode: string }) =>
+    run(async () => {
+      await api.verifySecondFactor(SecondFactorSchema.parse(proof));
+      await reload();
+    });
+  return (
+    <>
+      <Body>
+        {user.email} · {t.roles[user.role]}
+      </Body>
+      <Heading>{t.secondTitle}</Heading>
+      {message ? <Notice>{message}</Notice> : null}
+      {user.secondFactor === 'needed' ? (
+        <>
+          <Muted>{t.secondVerifyIntro}</Muted>
+          <CodeField value={code} onChange={setCode} />
+          <Button label={t.secondVerify} onPress={() => void verify({ code })} />
+          <Muted>{t.recoveryIntro}</Muted>
+          <Field
+            label={t.recoveryLabel}
+            value={recovery}
+            onChangeText={setRecovery}
+            autoCapitalize="characters"
+            autoCorrect={false}
+          />
+          <Button
+            secondary
+            label={t.recoveryUse}
+            onPress={() => void verify({ recoveryCode: recovery })}
+          />
+        </>
+      ) : setup ? (
+        <>
+          <Muted>{t.secondAddKey}</Muted>
+          <Body>{setup.secret.match(/.{1,4}/g)?.join(' ')}</Body>
+          <Button
+            secondary
+            label={t.secondOpenApp}
+            onPress={() => void run(() => Linking.openURL(setup.uri))}
+          />
+          <CodeField value={code} onChange={setCode} />
+          <Button
+            label={t.secondConfirm}
+            onPress={() =>
+              void run(async () => {
+                const result = await api.confirmSecondFactor(CodeSchema.parse({ code }).code);
+                setRecoveryCodes(result.recoveryCodes);
+              })
+            }
+          />
+        </>
+      ) : (
+        <>
+          <Muted>{t.secondSetUpIntro}</Muted>
+          <Button
+            label={t.secondSendCode}
+            onPress={() =>
+              void run(async () => {
+                await api.sendSecondFactorEmailCode();
+                setMessage(t.codeSent);
+              })
+            }
+          />
+          <CodeField value={code} onChange={setCode} />
+          <Button
+            secondary
+            label={t.secondStartSetUp}
+            onPress={() =>
+              void run(async () => {
+                setSetup(await api.setUpSecondFactor(CodeSchema.parse({ code }).code));
+                setCode('');
+              })
+            }
+          />
+        </>
+      )}
+      <Button secondary label={t.signOut} onPress={() => void signOut()} />
     </>
   );
 }
@@ -213,15 +438,7 @@ function SignedIn() {
       />
 
       <Heading>{t.exportData}</Heading>
-      <Button
-        secondary
-        label={t.exportData}
-        onPress={() =>
-          void attempt(async () => {
-            await Share.share({ message: JSON.stringify(await api.exportAccount(), null, 2) });
-          })
-        }
-      />
+      <ExportData />
       <Heading>{t.deleteAccount}</Heading>
       <Check label={t.deleteConfirm} value={confirm} onChange={setConfirm} />
       <Button

@@ -2,9 +2,13 @@
 
 import {
   ApiError,
+  CodeSchema,
   DelegationRequestSchema,
   LoginSchema,
+  SecondFactorSchema,
   SignupSchema,
+  type ErrorCode,
+  type SecondFactorSetup,
   type Session,
 } from '@doctorone/contracts';
 import { redirect } from 'next/navigation';
@@ -58,6 +62,61 @@ export async function signUpAction(form: FormData): Promise<void> {
   if (!session) back(form, 'signup');
   else await saveSession(session);
   back(form);
+}
+
+export async function verifyEmailAction(form: FormData): Promise<void> {
+  const input = CodeSchema.safeParse({ code: text(form, 'code') });
+  const ok =
+    input.success && (await attempt(async () => (await api()).verifyEmail(input.data.code)));
+  back(form, ok ? undefined : 'code');
+}
+
+export async function resendCodeAction(form: FormData): Promise<void> {
+  const ok = await attempt(async () => (await api()).sendEmailCode());
+  back(form, ok ? 'sent' : 'wait');
+}
+
+export interface SecondFactorFormState {
+  error?: 'code' | 'wait';
+  sent?: boolean;
+  setup?: SecondFactorSetup;
+  recoveryCodes?: string[];
+}
+
+const reason = (error: unknown): 'code' | 'wait' => {
+  if (!(error instanceof ApiError)) throw error;
+  const code: ErrorCode = error.code;
+  return code === 'RATE_LIMITED' ? 'wait' : 'code';
+};
+
+/** One action for every part of the second step. Secrets stay in the response, never in a URL. */
+export async function secondFactorAction(
+  previous: SecondFactorFormState,
+  form: FormData,
+): Promise<SecondFactorFormState> {
+  const step = text(form, 'step');
+  const code = text(form, 'code');
+  let verified = false;
+  try {
+    const client = await api();
+    if (step === 'send') {
+      await client.sendSecondFactorEmailCode();
+      return { sent: true };
+    }
+    if (step === 'setup') return { setup: await client.setUpSecondFactor(code) };
+    if (step === 'confirm') return await client.confirmSecondFactor(code);
+    const proof = SecondFactorSchema.safeParse(
+      step === 'recovery' ? { recoveryCode: text(form, 'recoveryCode') } : { code },
+    );
+    if (!proof.success) return { error: 'code' };
+    await client.verifySecondFactor(proof.data);
+    verified = true;
+  } catch (error) {
+    return { ...previous, error: reason(error) };
+  }
+  // Outside the try: a redirect is delivered as a thrown error.
+  if (verified) back(form);
+  return {};
 }
 
 export async function signOutAction(form: FormData): Promise<void> {

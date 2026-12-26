@@ -3,9 +3,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
+import { authenticatorCode, mailedCode } from './codes.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const owner =
@@ -18,6 +22,7 @@ const password = `test-only-${randomUUID()}`;
 const reviewerEmail = `reviewer-${randomUUID()}@example.test`;
 const children = [];
 let apiLog = '';
+const mailDir = mkdtempSync(path.join(tmpdir(), 'doctorone-mail-'));
 
 const env = { ...process.env, MIGRATION_DATABASE_URL: owner, DATABASE_URL: appUrl };
 // What a browser sends with a form posted from a page under `Referrer-Policy: no-referrer`.
@@ -43,7 +48,13 @@ before(async () => {
     env: { ...env, REVIEWER_EMAIL: reviewerEmail, REVIEWER_PASSWORD: password },
   });
   const api = spawn(process.execPath, [here('../../api/dist/main.js')], {
-    env: { ...env, PORT: '3201', ALLOW_SYNTHETIC: 'true', RATE_LIMIT: 'off' },
+    env: {
+      ...env,
+      PORT: '3201',
+      ALLOW_SYNTHETIC: 'true',
+      RATE_LIMIT: 'off',
+      MAIL_SINK_DIR: mailDir,
+    },
   });
   api.stdout.on('data', (d) => (apiLog += d));
   const web = spawn(
@@ -59,7 +70,10 @@ before(async () => {
   await until('http://127.0.0.1:3201/v1/health');
   await until(`${WEB}/en/about`);
 });
-after(() => children.forEach((c) => c.kill()));
+after(() => {
+  children.forEach((c) => c.kill());
+  rmSync(mailDir, { recursive: true, force: true });
+});
 
 function person() {
   const jar = new Map();
@@ -123,7 +137,18 @@ function person() {
     const html = await response.text();
     return { url: from.url, status: response.status, html, root: parse(html) };
   };
-  return { page, submit, request };
+  /** Creates an account and enters the emailed code. */
+  const signUp = async (email, role) => {
+    const account = await submit(await page('/en/account'), 'Create account', {
+      email,
+      password,
+      role,
+      adult: 'on',
+    });
+    assert.match(account.html, /Verify your email/);
+    return submit(account, 'Verify email', { code: mailedCode(mailDir, email) });
+  };
+  return { page, submit, request, signUp };
 }
 const headings = (p) => p.root.querySelectorAll('h3').map((h) => h.text);
 
@@ -179,13 +204,7 @@ test('a guest can report a mistake', async () => {
 
 test('a doctor signs up, a reviewer approves, and the listing is public', async () => {
   const doctor = person();
-  let account = await doctor.page('/en/account');
-  account = await doctor.submit(account, 'Create account', {
-    email: `doctor-${randomUUID()}@example.test`,
-    password,
-    role: 'doctor',
-    adult: 'on',
-  });
+  const account = await doctor.signUp(`doctor-${randomUUID()}@example.test`, 'doctor');
   assert.match(account.html, /Saved history/);
 
   let listing = await doctor.page('/en/listing');
@@ -217,7 +236,17 @@ test('a doctor signs up, a reviewer approves, and the listing is public', async 
   const reviewer = person();
   let signIn = await reviewer.page('/en/account');
   signIn = await reviewer.submit(signIn, 'Sign in', { email: reviewerEmail, password });
-  assert.match(signIn.html, /\/en\/review/);
+  assert.match(signIn.html, /Second sign-in step/);
+  assert.doesNotMatch(signIn.html, /href="\/en\/review"/);
+  assert.doesNotMatch((await reviewer.page('/en/review')).html, /Listing requests/);
+  let step = await reviewer.submit(signIn, 'Email me a code');
+  step = await reviewer.submit(step, 'Set up authenticator', {
+    code: mailedCode(mailDir, reviewerEmail),
+  });
+  const secret = step.root.querySelector('code').text;
+  step = await reviewer.submit(step, 'Turn on', { code: authenticatorCode(secret) });
+  assert.match(step.html, /Save your recovery codes/);
+  assert.match((await reviewer.page('/en/account')).html, /href="\/en\/review"/);
   let review = await reviewer.page('/en/review');
   const documentForm = review.root.querySelector('form[action="/en/review/document"]');
   const body = new FormData();
@@ -267,19 +296,9 @@ test('a form sent from another site is refused', async () => {
 test('a person can turn history on, give access, export and delete', async () => {
   const carer = person();
   const carerEmail = `carer-${randomUUID()}@example.test`;
-  await carer.submit(await carer.page('/en/account'), 'Create account', {
-    email: carerEmail,
-    password,
-    role: 'caregiver',
-    adult: 'on',
-  });
+  await carer.signUp(carerEmail, 'caregiver');
   const patient = person();
-  let account = await patient.submit(await patient.page('/en/account'), 'Create account', {
-    email: `patient-${randomUUID()}@example.test`,
-    password,
-    role: 'patient',
-    adult: 'on',
-  });
+  let account = await patient.signUp(`patient-${randomUUID()}@example.test`, 'patient');
   account = await patient.submit(account, 'Turn on');
   assert.match(account.html, /Saving history is on/);
   account = await patient.submit(account, 'Give access', {

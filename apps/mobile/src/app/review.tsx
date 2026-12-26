@@ -19,7 +19,7 @@ export default function Review() {
   const [reports, setReports] = useState<ReviewReport[]>([]);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const allowed = user?.role === 'reviewer';
+  const allowed = user?.role === 'reviewer' && user.secondFactor === 'done';
 
   const load = useCallback(async () => {
     const [c, r, d] = await Promise.all([

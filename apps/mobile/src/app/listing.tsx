@@ -52,7 +52,7 @@ export default function Listing() {
   const [treatments, setTreatments] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [editing, setEditing] = useState<ProviderProfile | null>(null);
-  const allowed = user?.role === 'doctor' || user?.role === 'hospital';
+  const allowed = user?.emailVerified && (user.role === 'doctor' || user.role === 'hospital');
 
   const load = useCallback(async () => {
     const [c, f] = await Promise.all([api.myClaims(), api.facets()]);

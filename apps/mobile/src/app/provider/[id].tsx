@@ -42,7 +42,7 @@ export default function Provider() {
       () => setStatus(t.reportThanks),
       () => setStatus(t.reportFailed),
     );
-  const claimable = user?.role === 'doctor' || user?.role === 'hospital';
+  const claimable = user?.emailVerified && (user.role === 'doctor' || user.role === 'hospital');
   return (
     <Screen>
       <Title>{provider.name[locale]}</Title>

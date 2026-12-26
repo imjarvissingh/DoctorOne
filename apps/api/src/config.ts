@@ -1,3 +1,7 @@
+import { randomBytes } from 'node:crypto';
+import path from 'node:path';
+import type { MailConfig } from './mail/mailer';
+
 export interface Config {
   databaseUrl: string;
   port: number;
@@ -7,6 +11,37 @@ export interface Config {
   showUnverifiedSources: boolean;
   trustProxyHops: number;
   rateLimit: boolean;
+  mail: MailConfig;
+  /** Encrypts authenticator secrets. */
+  mfaKey: Buffer;
+}
+
+function mailConfig(env: NodeJS.ProcessEnv, production: boolean): MailConfig {
+  const transport = env.MAIL_TRANSPORT ?? (production ? undefined : 'sink');
+  if (transport === 'sink') {
+    if (production) throw new Error('MAIL_TRANSPORT=sink cannot be used in production.');
+    return { transport, dir: path.resolve(env.MAIL_SINK_DIR ?? '.mail') };
+  }
+  if (transport !== 'http') {
+    throw new Error('Set MAIL_TRANSPORT=http, with MAIL_HTTP_URL, MAIL_HTTP_TOKEN and MAIL_FROM.');
+  }
+  const { MAIL_HTTP_URL: url, MAIL_HTTP_TOKEN: token, MAIL_FROM: from } = env;
+  if (!url || !token || !from) {
+    throw new Error('MAIL_TRANSPORT=http needs MAIL_HTTP_URL, MAIL_HTTP_TOKEN and MAIL_FROM.');
+  }
+  if (new URL(url).protocol !== 'https:') throw new Error('MAIL_HTTP_URL must use https.');
+  return { transport, url, token, from };
+}
+
+/** Outside production a missing key means a new one each start, so enrolments do not survive. */
+function mfaKey(env: NodeJS.ProcessEnv, production: boolean): Buffer {
+  if (!env.MFA_ENCRYPTION_KEY) {
+    if (production) throw new Error('Set MFA_ENCRYPTION_KEY: 32 random bytes in base64.');
+    return randomBytes(32);
+  }
+  const key = Buffer.from(env.MFA_ENCRYPTION_KEY, 'base64');
+  if (key.length !== 32) throw new Error('MFA_ENCRYPTION_KEY must be 32 bytes in base64.');
+  return key;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -35,6 +70,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     showUnverifiedSources: env.SHOW_UNVERIFIED_SOURCES === 'true',
     trustProxyHops,
     rateLimit,
+    mail: mailConfig(env, production),
+    mfaKey: mfaKey(env, production),
   };
 }
 

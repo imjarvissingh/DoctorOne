@@ -15,11 +15,14 @@ import {
   consentAction,
   delegateAction,
   deleteAccountAction,
+  resendCodeAction,
   revokeAction,
   signInAction,
   signOutAction,
   signUpAction,
+  verifyEmailAction,
 } from './actions';
+import { SecondFactor } from './SecondFactor';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,9 +41,13 @@ export default async function Page({
       ? t.signInFailed
       : m === 'signup'
         ? t.signUpFailed
-        : m === 'failed'
-          ? t.actionFailed
-          : null;
+        : m === 'code'
+          ? t.codeWrong
+          : m === 'wait'
+            ? t.codeWait
+            : m === 'failed'
+              ? t.actionFailed
+              : null;
   return (
     <>
       <h1>{t.navAccount}</h1>
@@ -49,7 +56,93 @@ export default async function Page({
           {message}
         </p>
       ) : null}
-      {user ? <SignedIn user={user} locale={locale} t={t} /> : <SignedOut locale={locale} t={t} />}
+      {m === 'sent' ? <p role="status">{t.codeSent}</p> : null}
+      {/* Always in this position for a reviewer, so recovery codes survive the re-render. */}
+      {user?.role === 'reviewer' ? (
+        <SecondFactor locale={locale} status={user.secondFactor} />
+      ) : null}
+      {!user ? (
+        <SignedOut locale={locale} t={t} />
+      ) : complete(user) ? (
+        <SignedIn user={user} locale={locale} t={t} />
+      ) : (
+        <Pending user={user} locale={locale} t={t} />
+      )}
+    </>
+  );
+}
+
+const complete = (user: Me) =>
+  user.role === 'reviewer' ? user.secondFactor === 'done' : user.emailVerified;
+
+/** A password alone: the email address still needs verifying, or the second step is waiting. */
+function Pending({ user, locale, t }: { user: Me; locale: Locale; t: Messages }) {
+  const hidden = <input type="hidden" name="locale" value={locale} />;
+  return (
+    <>
+      <p>
+        {user.email} · {t.roles[user.role]}
+      </p>
+      {user.role !== 'reviewer' ? (
+        <>
+          <h2>{t.verifyTitle}</h2>
+          <p>{t.verifyIntro}</p>
+          <form action={verifyEmailAction} className="stack">
+            {hidden}
+            <label>
+              {t.codeLabel}
+              <input
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                required
+              />
+            </label>
+            <button type="submit">{t.verifyButton}</button>
+          </form>
+          <form action={resendCodeAction}>
+            {hidden}
+            <button type="submit" className="secondary">
+              {t.resendCode}
+            </button>
+          </form>
+        </>
+      ) : null}
+      <form action={signOutAction}>
+        {hidden}
+        <button type="submit" className="secondary">
+          {t.signOut}
+        </button>
+      </form>
+      {user.role !== 'reviewer' ? (
+        <>
+          <p>
+            <a href={`/${locale}/account/export`} download="doctorone-data.json">
+              {t.exportData}
+            </a>
+          </p>
+          <DeleteAccount locale={locale} t={t} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function DeleteAccount({ locale, t }: { locale: Locale; t: Messages }) {
+  return (
+    <>
+      <h2>{t.deleteAccount}</h2>
+      <form action={deleteAccountAction} className="stack">
+        <input type="hidden" name="locale" value={locale} />
+        <label className="check">
+          <input type="checkbox" name="confirm" required />
+          {t.deleteConfirm}
+        </label>
+        <button type="submit" className="secondary">
+          {t.deleteAccount}
+        </button>
+      </form>
     </>
   );
 }
@@ -205,17 +298,7 @@ async function SignedIn({ user, locale, t }: { user: Me; locale: Locale; t: Mess
           {t.exportData}
         </a>
       </p>
-      <h2>{t.deleteAccount}</h2>
-      <form action={deleteAccountAction} className="stack">
-        {hidden}
-        <label className="check">
-          <input type="checkbox" name="confirm" required />
-          {t.deleteConfirm}
-        </label>
-        <button type="submit" className="secondary">
-          {t.deleteAccount}
-        </button>
-      </form>
+      <DeleteAccount locale={locale} t={t} />
     </>
   );
 }
