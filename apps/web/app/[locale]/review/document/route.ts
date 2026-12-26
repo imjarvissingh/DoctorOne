@@ -1,0 +1,24 @@
+import { api } from '../../../../lib/api';
+
+/** A reviewer-checked, one-off download. There is no link that works on its own. */
+export async function POST(request: Request): Promise<Response> {
+  const origin = request.headers.get('origin');
+  if (origin && new URL(origin).host !== request.headers.get('host')) {
+    return new Response('Not allowed.', { status: 403 });
+  }
+  const form = await request.formData();
+  try {
+    const file = await (
+      await api()
+    ).downloadDocument(String(form.get('claimId')), String(form.get('documentId')));
+    return new Response(Buffer.from(file.contentBase64, 'base64'), {
+      headers: {
+        'content-type': file.mediaType,
+        'content-disposition': `attachment; filename="document.${file.mediaType.split('/')[1]}"`,
+        'cache-control': 'no-store',
+      },
+    });
+  } catch {
+    return new Response('Not available.', { status: 403 });
+  }
+}

@@ -63,6 +63,21 @@ export class AdminController {
     return { mediaType: row.media_type, contentBase64: (row.content as Buffer).toString('base64') };
   }
 
+  /** Imported condition text awaiting clinical review. Publishing is a separate, recorded step. */
+  @Get('conditions')
+  drafts(@CurrentActor() actor: SignedIn) {
+    return this.db.tx(
+      async (db) =>
+        (
+          await db.query(
+            `select slug, locale, title, body, attribution from knowledge.condition
+             where status = 'draft' order by title limit 100`,
+          )
+        ).rows,
+      { actor },
+    );
+  }
+
   @Get('reports')
   reports(@CurrentActor() actor: SignedIn) {
     return this.db.tx(

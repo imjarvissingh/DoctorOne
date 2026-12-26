@@ -116,7 +116,7 @@ export class DirectoryService {
           const similarity = `greatest(word_similarity(${q}, p.name_en), word_similarity(${q}, p.name_hi))`;
           relevance = `-round(${similarity}::numeric, 2)`;
           where.push(
-            `(${similarity} >= 0.45 or p.name_en ilike ${like} or p.name_hi ilike ${like})`,
+            `(${similarity} >= 0.6 or p.name_en ilike ${like} or p.name_hi ilike ${like})`,
           );
         }
         if (search.location) {

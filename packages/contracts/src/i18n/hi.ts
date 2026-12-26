@@ -134,6 +134,7 @@ export const hi: Messages = {
   reject: 'अस्वीकार करें',
   openDocument: 'दस्तावेज़ खोलें',
   markReviewed: 'जाँचा हुआ चिह्नित करें',
+  draftPages: 'चिकित्सा समीक्षा के इंतज़ार में रोग पृष्ठ',
   dismiss: 'खारिज करें',
   removeListing: 'सूची हटाएँ',
   types: {

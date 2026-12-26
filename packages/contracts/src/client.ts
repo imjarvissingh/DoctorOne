@@ -11,7 +11,11 @@ import {
   type Login,
   type Signup,
 } from './account';
-import { ConditionSchema, ConditionSummarySchema } from './conditions';
+import {
+  ConditionDraftSchema,
+  ConditionSchema,
+  ConditionSummarySchema,
+} from './conditions';
 import {
   FacetsSchema,
   ProviderProfileSchema,
@@ -160,6 +164,9 @@ export function createApiClient(options: ApiClientOptions) {
       return z
         .object({ mediaType: z.string(), contentBase64: z.string() })
         .parse(await send('POST', path));
+    },
+    async reviewDrafts() {
+      return z.array(ConditionDraftSchema).parse(await call('/admin/conditions'));
     },
     async reviewReports() {
       return z.array(ReviewReportSchema).parse(await call('/admin/reports'));

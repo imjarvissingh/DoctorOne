@@ -131,6 +131,7 @@ export const en = {
   reject: 'Reject',
   openDocument: 'Open document',
   markReviewed: 'Mark reviewed',
+  draftPages: 'Condition drafts awaiting clinical review',
   dismiss: 'Dismiss',
   removeListing: 'Remove listing',
   types: {

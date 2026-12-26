@@ -1,0 +1,29 @@
+{
+  "name": "@doctorone/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:http": "node --test --test-timeout=60000 e2e/http.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@doctorone/contracts": "workspace:*",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "node-html-parser": "^7.1.0",
+    "typescript": "~6.0.3"
+  }
+}
