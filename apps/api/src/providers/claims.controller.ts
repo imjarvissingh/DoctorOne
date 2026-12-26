@@ -69,6 +69,8 @@ export class ClaimsController {
     const id = randomUUID();
     await this.db.tx(
       async (db) => {
+        // One upload at a time per request, so the limit below holds.
+        await db.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [claimId]);
         const claim = await db.query(
           `select (select count(*)::int from verification.document d where d.claim_id = c.id) as n
            from verification.claim c

@@ -23,7 +23,11 @@ export class Database implements OnModuleDestroy {
   private readonly pool: Pool;
 
   constructor(@Inject(CONFIG) private readonly config: Config) {
-    this.pool = new Pool({ connectionString: config.databaseUrl, max: 10 });
+    this.pool = new Pool({
+      connectionString: config.databaseUrl,
+      max: 10,
+      connectionTimeoutMillis: 5_000,
+    });
     this.pool.on('error', () => console.error('idle database connection failed'));
   }
 
@@ -35,7 +39,8 @@ export class Database implements OnModuleDestroy {
       await client.query(
         `select set_config('app.actor_id', $1, true),
                 set_config('app.allow_synthetic', $2, true),
-                set_config('app.show_unverified', $3, true)`,
+                set_config('app.show_unverified', $3, true),
+                set_config('statement_timeout', '10s', true)`,
         [
           options.actor?.accountId ?? '',
           this.config.allowSynthetic ? 'on' : 'off',

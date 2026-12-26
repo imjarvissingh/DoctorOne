@@ -141,6 +141,15 @@ test('every public page shows 112, its language and safe headers', async () => {
   }
 });
 
+test('an unknown address is not found and still shows 112', async () => {
+  const guest = person();
+  for (const url of ['/nowhere', '/en/nowhere', '/hi/health/nowhere']) {
+    const p = await guest.page(url);
+    assert.equal(p.status, 404, url);
+    assert.ok(p.root.querySelector('a[href="tel:112"]'), `112 missing on ${url}`);
+  }
+});
+
 test('guest search posts its terms and shows labelled sample results', async () => {
   const guest = person();
   const home = await guest.page('/en');

@@ -12,7 +12,7 @@ export class AccountController {
     return { accountId: actor.accountId, email: actor.email, role: actor.role };
   }
 
-  /** Everything held about the signed-in person, without credential files. */
+  /** Everything held about the signed-in person. Credential files are listed, not included. */
   @Get('export')
   export(@CurrentActor() actor: SignedIn) {
     return this.db.tx(
@@ -30,6 +30,11 @@ export class AccountController {
           listingRequests: await rows(
             `select id, kind, status, payload, created_at from verification.claim
              where account_id = $1`,
+          ),
+          documents: await rows(
+            `select d.claim_id, d.media_type, d.size_bytes, d.created_at
+             from verification.document d join verification.claim c on c.id = d.claim_id
+             where c.account_id = $1`,
           ),
           listings: await rows(
             'select provider_id from verification.provider_owner where account_id = $1',

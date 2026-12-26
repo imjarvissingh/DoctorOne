@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { ApiException } from '../common/errors';
 
 const Key = z.tuple([
-  z.number().int(),
+  z.number().int().min(0).max(1),
   z.string().regex(/^-?\d(\.\d+)?$/),
-  z.number().int(),
-  z.string().regex(/^-?\d{1,19}$/),
+  z.number().int().min(0).max(4),
+  z.string().regex(/^-?\d{1,18}$/),
   z.uuid(),
   z.uuid(),
 ]);

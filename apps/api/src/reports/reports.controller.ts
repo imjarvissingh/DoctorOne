@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Body, Controller, Headers, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Inject, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   IdempotencyKeySchema,
@@ -8,11 +8,15 @@ import {
 } from '@doctorone/contracts';
 import { ApiException } from '../common/errors';
 import { Zod, ZodDoc } from '../common/validation';
+import { CONFIG, type Config } from '../config';
 import { Database } from '../db/database';
 
 @Controller('listing-reports')
 export class ReportsController {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    @Inject(CONFIG) private readonly config: Config,
+  ) {}
 
   @Post()
   @HttpCode(202)
@@ -32,7 +36,7 @@ export class ReportsController {
              values ($1, $2, $3, $4)`,
             [randomUUID(), report.siteId, report.reason, parsed.data],
           ),
-        { showUnverified: true },
+        { showUnverified: this.config.showUnverifiedSources },
       );
     } catch (error) {
       const code = (error as { code?: string }).code;

@@ -1,10 +1,9 @@
-import { LOCALES, LOCALE_TAGS } from '@doctorone/contracts';
+import { isLocale, LOCALES, LOCALE_TAGS, messages } from '@doctorone/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Emergency } from '../../components/Emergency';
 import { LanguageSwitch } from '../../components/LanguageSwitch';
-import { pageLocale } from '../../lib/locale';
 import '../globals.css';
 
 export const metadata: Metadata = { title: 'DoctorOne' };
@@ -17,7 +16,10 @@ export default async function Layout({
   children: ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const { locale, t } = await pageLocale(params);
+  // An unknown address still gets this frame, so its "not found" page shows the 112 line.
+  const requested = (await params).locale;
+  const locale = isLocale(requested) ? requested : 'en';
+  const t = messages[locale];
   return (
     <html lang={LOCALE_TAGS[locale]}>
       <body>

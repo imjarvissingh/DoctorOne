@@ -73,6 +73,14 @@ describe('search', () => {
     expect(new Set(seen).size).toBe(10);
   });
 
+  it('refuses a tampered cursor instead of failing', async () => {
+    const { body } = await search({ limit: 3 }).expect(200);
+    const cursor = JSON.parse(Buffer.from(body.nextCursor, 'base64url').toString('utf8'));
+    cursor.k[3] = '9'.repeat(19);
+    const tampered = Buffer.from(JSON.stringify(cursor)).toString('base64url');
+    await search({ limit: 3, cursor: tampered }).expect(400);
+  });
+
   it('refuses a cursor after the filters or the directory change', async () => {
     const { body } = await search({ limit: 3 }).expect(200);
     await search({ limit: 3, city: 'pune', cursor: body.nextCursor }).expect(400);
@@ -147,6 +155,10 @@ describe('sample and unverified data', () => {
     expect(() =>
       loadConfig({ DATABASE_URL: APP_URL, NODE_ENV: 'production', ALLOW_SYNTHETIC: 'true' }),
     ).toThrow();
+    const production = { DATABASE_URL: APP_URL, NODE_ENV: 'production' };
+    expect(() => loadConfig(production)).toThrow(/TRUST_PROXY_HOPS/);
+    expect(() => loadConfig({ ...production, TRUST_PROXY_HOPS: 'yes' })).toThrow();
+    expect(loadConfig({ ...production, TRUST_PROXY_HOPS: '1' }).trustProxyHops).toBe(1);
   });
 
   it('shows open-directory records only when the server and the person both ask', async () => {

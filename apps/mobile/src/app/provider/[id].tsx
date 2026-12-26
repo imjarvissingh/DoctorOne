@@ -1,6 +1,6 @@
 import { REPORT_REASONS, type ProviderProfile, type ReportReason } from '@doctorone/contracts';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SiteDetails } from '../../components/SiteDetails';
 import {
   Body,
@@ -22,6 +22,8 @@ export default function Provider() {
   const [provider, setProvider] = useState<ProviderProfile | null | undefined>();
   const [reason, setReason] = useState<ReportReason>('wrong_address');
   const [status, setStatus] = useState<string | null>(null);
+  // One key per site and reason, so pressing the button again does not file a second report.
+  const reportKeys = useRef<Record<string, string>>({});
 
   useEffect(() => {
     api.provider(id, unverified === '1').then(setProvider, () => setProvider(null));
@@ -36,7 +38,7 @@ export default function Provider() {
     );
   }
   const report = (siteId: string) =>
-    api.report({ siteId, reason }, uuid()).then(
+    api.report({ siteId, reason }, (reportKeys.current[`${siteId}:${reason}`] ??= uuid())).then(
       () => setStatus(t.reportThanks),
       () => setStatus(t.reportFailed),
     );

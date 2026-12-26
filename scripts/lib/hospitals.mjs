@@ -59,9 +59,11 @@ function facilityType(text) {
 /** Personal mobiles and e-mail addresses are never imported: only a landline-style number. */
 function landline(text) {
   const first = text.split(/[,;/]/)[0]?.trim() ?? '';
-  const digits = first.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+  const digits = first.replace(/\D/g, '');
   if (digits.length < 6 || digits.length > 13) return null;
-  if (/^[6-9]\d{9}$/.test(digits)) return null;
+  // Ten digits starting 6 to 9, with or without 91 or 0 in front, may be someone's mobile. A short
+  // area code set apart, as in "080-23456789", is a city landline.
+  if (/^(?:91)?0?[6-9]\d{9}$/.test(digits) && !/^0\d{2,3}[ -]\d{6,8}$/.test(first)) return null;
   return /^\+?[0-9 -]{6,20}$/.test(first) ? first : null;
 }
 
@@ -98,7 +100,11 @@ export function parseHospitals(csv) {
       skipped += 1;
       continue;
     }
-    const sourceKey = `nhd:${get('id') || [name, district, get('pincode'), lat, lng].join('|')}`;
+    // Row numbers can move between releases of the file, so the name is part of the key: a moved
+    // row becomes a new record instead of overwriting another hospital's.
+    const sourceKey = `nhd:${[get('id') || `${lat},${lng}`, name, district, get('pincode')]
+      .join('|')
+      .toLowerCase()}`;
     const address = [get('address'), district, get('state'), get('pincode')]
       .filter(Boolean)
       .join(', ')
@@ -114,7 +120,9 @@ export function parseHospitals(csv) {
       city: district,
       lat,
       lng,
-      government: /public|government|govt/i.test(get('category')),
+      government:
+        /public|government|govt/i.test(get('category')) &&
+        !/private|trust|charit/i.test(get('category')),
       phone: landline(get('telephone')),
     });
   }

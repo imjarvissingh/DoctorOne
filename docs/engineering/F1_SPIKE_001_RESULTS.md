@@ -56,6 +56,22 @@ Expo's tooling. No code security scan has been run.
 ## Known limits
 
 - The API's database role can call the sign-in lookup functions, so the API is trusted.
+
+## Open before real data
+
+Found in the review of this build and not fixed yet:
+
+- Email addresses are not verified, so someone can sign up with another person's address and receive
+  access that was meant for them.
+- Reviewers have no second sign-in step, which DO-SECURITY requires for administrators.
+- There is no password change or reset, no "sign out everywhere" and no operator tool to disable an
+  account.
+- A reviewer can approve a request that has no proof document.
+- Proof documents sit in the database with no encryption of their own, scan or retention limit.
+- Erasing a doctor account hides its listing. It does not delete the listing's details.
+- The website shows no 112 line when the visitor is offline. The Android app does.
+- Name search compares every listing, so it needs an index-backed plan before a national import.
+- Browsers without `Sec-Fetch-Site` (Safari before 16.4) cannot send the website's forms.
 - Sign-up and delegation responses can show whether an email address already has an account.
 - Location search works in the API; neither client sends a location yet.
 - The hospital import drops mobile numbers and keeps records unverified.

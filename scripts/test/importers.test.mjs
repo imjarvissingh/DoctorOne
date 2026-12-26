@@ -18,6 +18,36 @@ test('hospital rows become unverified records without personal contacts', () => 
   assert.doesNotMatch(JSON.stringify(records), /9800000000|@example/);
 });
 
+const csv = (...rows) =>
+  ['sr_no,hospital_name,hospital_category,district,location_coordinates,telephone', ...rows].join(
+    '\n',
+  );
+const row = (number, name, telephone, category = 'Private') =>
+  `${number},${name},${category},Varanasi,"25.32, 82.98",${telephone}`;
+
+test('a mobile number is dropped however it is written', () => {
+  for (const mobile of ['09800000000', '+91 09800000000', '+91-9800000000', '098000 00000']) {
+    const [record] = parseHospitals(csv(row(1, 'Sample Hospital', mobile))).records;
+    assert.equal(record.phone, null, mobile);
+  }
+  for (const landline of ['080-23456789', '0755 2345678', '0542-2000000']) {
+    const [record] = parseHospitals(csv(row(1, 'Sample Hospital', landline))).records;
+    assert.equal(record.phone, landline);
+  }
+});
+
+test('a row number reused for another hospital makes a new record', () => {
+  const [before] = parseHospitals(csv(row(7, 'Sample Hospital One', ''))).records;
+  const [after] = parseHospitals(csv(row(7, 'Sample Hospital Two', ''))).records;
+  assert.notEqual(before.siteId, after.siteId);
+  assert.notEqual(before.sourceKey, after.sourceKey);
+});
+
+test('a private or charitable trust is not marked as government', () => {
+  const [trust] = parseHospitals(csv(row(1, 'Sample Trust Hospital', '', 'Public Trust'))).records;
+  assert.equal(trust.government, false);
+});
+
 test('the same row always gets the same ID', () => {
   const [a] = parseHospitals(fixture('hospitals.csv')).records;
   const [b] = parseHospitals(fixture('hospitals.csv')).records;
@@ -42,4 +72,5 @@ test('Disease Ontology skips obsolete and undefined terms', () => {
     ['sample disease'],
   );
   assert.equal(terms[0].body, 'A made-up disease with a "quoted" word.');
+  assert.equal(terms[0].slug, 'doid-0000001-sample-disease');
 });

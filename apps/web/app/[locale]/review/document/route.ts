@@ -3,8 +3,9 @@ import { api } from '../../../../lib/api';
 /** A reviewer-checked, one-off download. There is no link that works on its own. */
 export async function POST(request: Request): Promise<Response> {
   const origin = request.headers.get('origin');
-  const sameHost =
-    !origin || (URL.canParse(origin) && new URL(origin).host === request.headers.get('host'));
+  // The same comparison Next makes for its own forms. A missing origin is refused.
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  const sameHost = origin !== null && URL.canParse(origin) && new URL(origin).host === host;
   if (!sameHost) {
     return new Response('Not allowed.', { status: 403 });
   }

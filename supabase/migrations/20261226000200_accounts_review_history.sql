@@ -213,6 +213,13 @@ create table knowledge.condition (
     licence_ref is not null and clinical_approval_ref is not null and not is_synthetic))
 );
 
+-- Applicants cannot read other people's ownership rows, so this answers only yes or no.
+create function verification.has_owner(p_provider uuid) returns boolean
+  language sql stable security definer set search_path = verification, pg_temp as
+$$
+  select exists (select 1 from verification.provider_owner where provider_id = p_provider)
+$$;
+
 do $$
 declare
   t text;
@@ -276,6 +283,7 @@ create policy submit_claim on verification.claim for insert to app_user
     account_id = identity.actor_id()
     and identity.actor_role() in ('doctor', 'hospital')
     and status = 'pending'
+    and (kind <> 'claim' or not verification.has_owner(claim.provider_id))
     and (kind <> 'edit' or exists (
       select 1 from verification.provider_owner o
       where o.provider_id = claim.provider_id and o.account_id = identity.actor_id()))
@@ -409,9 +417,14 @@ begin
       end if;
       perform verification.apply_listing(v_provider, v_site, v_claim.payload, false, v_reviewer);
     end if;
+    -- A listing has one owner, and an approval never moves it to someone else.
     insert into verification.provider_owner (provider_id, account_id)
     values (v_provider, v_claim.account_id)
-    on conflict (provider_id) do update set account_id = excluded.account_id, granted_at = now();
+    on conflict (provider_id) do nothing;
+    if not exists (select 1 from verification.provider_owner
+                   where provider_id = v_provider and account_id = v_claim.account_id) then
+      return false;
+    end if;
   end if;
 
   update verification.claim
@@ -464,6 +477,22 @@ begin
 end
 $$;
 
+-- A doctor's own listing is personal data, so it stops being public with the account. Used on
+-- erasure, and again when erasures are replayed on a restored database. Not callable by the API.
+create function identity.hide_doctor_listings(p_account uuid) returns void
+  language sql security definer set search_path = identity, pg_temp as
+$$
+  with hidden as (
+    update directory.site s set verification_state = 'revoked'
+    from directory.provider p, verification.provider_owner o
+    where s.provider_id = p.id and p.type = 'doctor'
+      and o.provider_id = p.id and o.account_id = p_account
+    returning s.id
+  )
+  insert into directory.verification_event (site_id, state) select id, 'revoked' from hidden
+$$;
+revoke all on function identity.hide_doctor_listings(uuid) from public;
+
 create function identity.erase_self() returns void
   language plpgsql security definer set search_path = identity, pg_temp as
 $$
@@ -474,6 +503,7 @@ begin
     raise exception 'no actor' using errcode = '42501';
   end if;
   insert into identity.erasure_tombstone (account_id) values (v_id) on conflict do nothing;
+  perform identity.hide_doctor_listings(v_id);
   delete from identity.account where id = v_id;
 end
 $$;

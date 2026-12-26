@@ -11,7 +11,7 @@ const salt = randomBytes(16);
 const derived = scryptSync(password.normalize('NFKC'), salt, 32, {
   N: 2 ** 15,
   r: 8,
-  p: 1,
+  p: 3,
   maxmem: 64 * 1024 * 1024,
 });
 const hash = `scrypt$${salt.toString('base64')}$${derived.toString('base64')}`;

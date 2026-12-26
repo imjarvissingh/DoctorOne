@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { LoginSchema, SignupSchema, type Role, type Session } from '@doctorone/contracts';
 import type { Request } from 'express';
 import type { z } from 'zod';
+import { Attempts } from '../common/attempts';
 import { bearer, hashPassword, hashToken, newToken, verifyPassword } from '../common/auth';
 import { ApiException } from '../common/errors';
 import { Zod, ZodDoc } from '../common/validation';
+import { CONFIG, type Config } from '../config';
 import { Database } from '../db/database';
 import type { PoolClient } from 'pg';
 
@@ -23,7 +25,12 @@ interface Account {
 @Controller('auth')
 @Throttle({ default: { limit: 10, ttl: 60_000 } })
 export class AuthController {
-  constructor(private readonly db: Database) {}
+  private readonly attempts = new Attempts();
+
+  constructor(
+    private readonly db: Database,
+    @Inject(CONFIG) private readonly config: Config,
+  ) {}
 
   private async open(db: PoolClient, account: Account, family = randomUUID()): Promise<Session> {
     const token = newToken();
@@ -59,11 +66,16 @@ export class AuthController {
   @HttpCode(200)
   @ZodDoc(LoginSchema)
   async login(@Body(new Zod(LoginSchema)) body: z.output<typeof LoginSchema>) {
+    // Counted before the password check, so parallel guesses cannot slip through.
+    if (this.config.rateLimit && !this.attempts.take(body.email)) {
+      throw new ApiException('RATE_LIMITED');
+    }
     const found = await this.db.tx(
       async (db) => (await db.query('select * from identity.find_login($1)', [body.email])).rows[0],
     );
     const ok = await verifyPassword(body.password, found?.password_hash ?? (await DUMMY_HASH));
     if (!found || !ok) throw new ApiException('UNAUTHENTICATED');
+    this.attempts.clear(body.email);
     return this.db.tx((db) =>
       this.open(db, { accountId: found.id, email: body.email, role: found.role }),
     );

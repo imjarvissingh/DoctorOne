@@ -22,6 +22,11 @@ try {
        select unnest($1::uuid[]) on conflict do nothing`,
       [ids],
     );
+    // Before the delete, which also removes the record of who owned each listing.
+    await client.query(
+      'select identity.hide_doctor_listings(id) from unnest($1::uuid[]) as erased(id)',
+      [ids],
+    );
     const removed = await client.query('delete from identity.account where id = any($1::uuid[])', [
       ids,
     ]);

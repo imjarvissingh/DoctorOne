@@ -59,6 +59,17 @@ pnpm --filter @doctorone/web run test:http   # website journeys over HTTP
 pnpm --filter @doctorone/web run test:e2e    # in a browser; needs Playwright's Chromium
 ```
 
+## Before any deployment
+
+- Run the API and website with `NODE_ENV=production`. The production checks depend on it.
+- Put both behind a proxy that sets `X-Forwarded-For`, and set `TRUST_PROXY_HOPS` to the number of
+  proxies in front of the API (the website counts as one when nothing else sits between). Rate limits
+  count per address, so a wrong number either lumps every visitor together or lets a caller choose
+  their address. A website reached directly, with no proxy, passes on whatever address a caller
+  claims.
+- The list of what is still open before real data is in
+  [the results file](docs/engineering/F1_SPIKE_001_RESULTS.md).
+
 ## Open data
 
 Nothing is downloaded or committed for you.

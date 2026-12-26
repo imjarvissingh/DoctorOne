@@ -61,7 +61,8 @@ export function parseDiseaseOntology(obo) {
       if (!name || !definition || field('is_obsolete') === 'true') return null;
       const id = field('id');
       return {
-        slug: slug(`doid ${name}`),
+        // The term number comes first, so two long names cannot be cut down to the same slug.
+        slug: slug(`doid ${id?.replace(/^DOID:/, '') ?? ''} ${name}`),
         title: name.slice(0, 200),
         body: definition,
         sourceUrl: id ? `https://disease-ontology.org/term/${encodeURIComponent(id)}` : null,

@@ -91,7 +91,8 @@ export const en = {
   received: 'You have access from',
   exportData: 'Download my data',
   deleteAccount: 'Delete my account',
-  deleteConfirm: 'I understand this cannot be undone',
+  deleteConfirm:
+    'I understand this cannot be undone, and that a doctor listing I manage will be hidden',
   listingTitle: 'Your listing',
   listingIntro:
     'Add your practice or facility, or claim one. A person checks it before anything is published.',

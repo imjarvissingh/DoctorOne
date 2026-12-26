@@ -42,6 +42,20 @@ describe('accounts', () => {
     expect(again.body.code).toBe('SIGNUP_FAILED');
   });
 
+  it('stops password guessing on one account even as the address changes', async () => {
+    const limited = await startApp({ rateLimit: true, trustProxyHops: 1 });
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      const response = await request(limited.getHttpServer())
+        .post('/v1/auth/login')
+        .set('x-forwarded-for', `203.0.113.${i}`)
+        .send({ email: 'target@example.test', password: 'wrong-guess' });
+      statuses.push(response.status);
+    }
+    expect(statuses).toEqual([...Array<number>(10).fill(401), 429, 429]);
+    await limited.close();
+  });
+
   it('stores no plain password or token', async () => {
     const session = await signUp(app, 'patient');
     const dump = await owner(async (db) => {

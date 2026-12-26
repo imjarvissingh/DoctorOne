@@ -1,7 +1,23 @@
-import type { NestExpressApplication } from '@nestjs/platform-express';
-import request from 'supertest';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { auth, createReviewer, owner, resetDatabase, SITE, signUp, startApp } from './helpers';
+import { rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Client } from 'pg';
+import request from 'supertest';
+import {
+  APP_URL,
+  auth,
+  createReviewer,
+  owner,
+  OWNER_URL,
+  PROVIDER,
+  resetDatabase,
+  SITE,
+  signUp,
+  startApp,
+} from './helpers';
 
 let app: NestExpressApplication;
 const server = () => app.getHttpServer();
@@ -79,6 +95,10 @@ describe('provider sign-up and review', () => {
     await post(download, other).expect(403);
     const file = await post(download, reviewer).expect(200);
     expect(file.body.contentBase64).toBe(pdf);
+    const mine = await get('/v1/account/export', doctor).expect(200);
+    expect(mine.body.documents).toEqual([
+      expect.objectContaining({ claim_id: claimId, media_type: 'application/pdf' }),
+    ]);
   });
 
   it('publishes only on a reviewer decision', async () => {
@@ -115,6 +135,27 @@ describe('provider sign-up and review', () => {
     expect((await found())[0].site.address.en).toBe('2 Test Street');
   });
 
+  it('never lets a second account take a listing over', async () => {
+    await post('/v1/provider-claims', other, { kind: 'claim', providerId }).expect(404);
+    // Two people may ask for a listing nobody owns yet. Only one of them can get it.
+    const claim = { kind: 'claim', providerId: PROVIDER(1) };
+    const first = (await post('/v1/provider-claims', doctor, claim).expect(201)).body.id;
+    const second = (await post('/v1/provider-claims', other, claim).expect(201)).body.id;
+    const queue = await get('/v1/admin/verifications', reviewer).expect(200);
+    expect(queue.body[0].details).toEqual({ listingName: 'Sample Doctor Alpha' });
+    const decide = (id: string, approve: boolean) =>
+      post(`/v1/admin/verifications/${id}/decision`, reviewer, { approve });
+    await decide(first, true).expect(204);
+    await decide(second, true).expect(404);
+    const { rows } = await owner((db) =>
+      db.query('select account_id from verification.provider_owner where provider_id = $1', [
+        PROVIDER(1),
+      ]),
+    );
+    expect(rows).toEqual([{ account_id: doctor.accountId }]);
+    await decide(second, false).expect(204);
+  });
+
   it('lets a reviewer handle reports and remove a listing', async () => {
     const siteId = (await found())[0].site.siteId;
     await request(server())
@@ -131,6 +172,51 @@ describe('provider sign-up and review', () => {
     }).expect(204);
     expect(await found()).toEqual([]);
     await post(`/v1/admin/sites/${SITE(99)}/state`, reviewer, { state: 'stale' }).expect(404);
+  });
+
+  it('hides a doctor listing when its owner erases the account', async () => {
+    await request(server()).delete('/v1/account').set(auth(doctor)).expect(204);
+    const { rows } = await owner((db) =>
+      db.query('select verification_state from directory.site where provider_id = $1', [
+        PROVIDER(1),
+      ]),
+    );
+    expect(rows).toEqual([{ verification_state: 'revoked' }]);
+  });
+
+  it('hides the listing again when an erasure is replayed on a restored copy', async () => {
+    const state = async () =>
+      (
+        await owner((db) =>
+          db.query('select verification_state from directory.site where provider_id = $1', [
+            PROVIDER(2),
+          ]),
+        )
+      ).rows[0].verification_state;
+    await owner((db) =>
+      db.query(
+        'insert into verification.provider_owner (provider_id, account_id) values ($1, $2)',
+        [PROVIDER(2), other.accountId],
+      ),
+    );
+    // The API's own database role must not be able to hide listings.
+    const apiRole = new Client({ connectionString: APP_URL });
+    await apiRole.connect();
+    await expect(
+      apiRole.query('select identity.hide_doctor_listings($1)', [other.accountId]),
+    ).rejects.toThrow(/permission denied/);
+    await apiRole.end();
+    expect(await state()).toBe('verified');
+
+    const file = path.join(tmpdir(), `tombstones-${randomUUID()}.json`);
+    writeFileSync(file, JSON.stringify([other.accountId]));
+    execFileSync(
+      process.execPath,
+      [path.resolve(__dirname, '../../../scripts/erasures.mjs'), '--apply', file],
+      { env: { ...process.env, MIGRATION_DATABASE_URL: OWNER_URL }, stdio: 'pipe' },
+    );
+    rmSync(file);
+    expect(await state()).toBe('revoked');
   });
 
   it('records an audit trail and drops a removed reviewer at once', async () => {

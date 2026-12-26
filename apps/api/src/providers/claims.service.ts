@@ -17,6 +17,7 @@ export async function listClaims(
 ): Promise<Claim[]> {
   const result = await db.query(
     `select c.id, c.kind, c.status, c.provider_id, c.created_at, c.payload,
+       (select p.name_en from directory.provider p where p.id = c.provider_id) as listing_name,
        coalesce((select json_agg(json_build_object('id', d.id, 'mediaType', d.media_type,
            'sizeBytes', d.size_bytes) order by d.created_at)
          from verification.document d where d.claim_id = c.id), '[]') as documents
@@ -29,7 +30,8 @@ export async function listClaims(
     status: r.status,
     providerId: r.provider_id,
     createdAt: r.created_at.toISOString(),
-    details: r.payload,
+    // A claim carries no details of its own: show which listing is being asked for.
+    details: r.kind === 'claim' ? { listingName: r.listing_name } : r.payload,
     documents: r.documents,
   }));
 }
@@ -47,6 +49,8 @@ export class ClaimsService {
     const id = randomUUID();
     await this.db.tx(
       async (db) => {
+        // One submission at a time per account, so the limit below holds.
+        await db.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [actor.accountId]);
         const pending = await db.query(
           `select count(*)::int as n from verification.claim
            where account_id = $1 and status = 'pending'`,
@@ -64,8 +68,8 @@ export class ClaimsService {
           payload = details;
         } else {
           const open = await db.query(
-            `select 1 from directory.provider p where p.id = $1 and not exists (
-               select 1 from verification.provider_owner o where o.provider_id = p.id)`,
+            `select 1 from directory.provider p
+             where p.id = $1 and not verification.has_owner(p.id)`,
             [providerId],
           );
           if (!open.rowCount) throw new ApiException('NOT_FOUND');
