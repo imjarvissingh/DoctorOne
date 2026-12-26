@@ -9,7 +9,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
-import { authenticatorCode, mailedCode } from './codes.mjs';
+import { authenticatorCode, mailedCode } from './codes.ts';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const owner =
