@@ -31,12 +31,8 @@ const listing = {
 };
 const pdf = Buffer.from('%PDF-1.4 sample').toString('base64');
 const found = async () =>
-  (
-    await request(server())
-      .post('/v1/providers/search')
-      .send({ specialty: 'ent' })
-      .expect(200)
-  ).body.items;
+  (await request(server()).post('/v1/providers/search').send({ specialty: 'ent' }).expect(200)).body
+    .items;
 const get = (path: string, who: Session) => request(server()).get(path).set(auth(who));
 const post = (path: string, who: Session, body: object = {}) =>
   request(server()).post(path).set(auth(who)).send(body);

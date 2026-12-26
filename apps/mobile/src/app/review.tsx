@@ -70,7 +70,9 @@ export default function Review() {
           <Body>
             {t.kinds[claim.kind]} · {day(claim.createdAt)}
           </Body>
-          <Muted>{JSON.stringify({ providerId: claim.providerId, ...claim.details }, null, 2)}</Muted>
+          <Muted>
+            {JSON.stringify({ providerId: claim.providerId, ...claim.details }, null, 2)}
+          </Muted>
           {claim.documents.map((doc) => (
             <Button
               key={doc.id}

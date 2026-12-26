@@ -37,6 +37,9 @@ test('MedlinePlus keeps only the English summary as plain text', () => {
 
 test('Disease Ontology skips obsolete and undefined terms', () => {
   const terms = parseDiseaseOntology(fixture('doid.obo'));
-  assert.deepEqual(terms.map((t) => t.title), ['sample disease']);
+  assert.deepEqual(
+    terms.map((t) => t.title),
+    ['sample disease'],
+  );
   assert.equal(terms[0].body, 'A made-up disease with a "quoted" word.');
 });

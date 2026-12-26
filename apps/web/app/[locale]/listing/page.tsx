@@ -29,7 +29,9 @@ export default async function Page({
   const client = await api();
   const [claims, facets] = await Promise.all([client.myClaims(), client.facets()]);
   const current = edit ? await client.provider(edit).catch(() => null) : null;
-  const owned = [...new Set(claims.filter((c) => c.status === 'approved').map((c) => c.providerId))];
+  const owned = [
+    ...new Set(claims.filter((c) => c.status === 'approved').map((c) => c.providerId)),
+  ];
   const hidden = <input type="hidden" name="locale" value={locale} />;
   return (
     <>
@@ -94,12 +96,7 @@ function ListingForm({
   current: ProviderProfile | null;
 }) {
   const site = current?.sites[0];
-  const input = (
-    name: string,
-    label: string,
-    value = '',
-    extra: Record<string, unknown> = {},
-  ) => (
+  const input = (name: string, label: string, value = '', extra: Record<string, unknown> = {}) => (
     <label>
       {label}
       <input name={name} defaultValue={value} required {...extra} />
@@ -127,6 +124,8 @@ function ListingForm({
         <>
           <input type="hidden" name="providerId" value={current.providerId} />
           <input type="hidden" name="siteId" value={site.siteId} />
+          <input type="hidden" name="siteNameEn" value={site.name.en} />
+          <input type="hidden" name="siteNameHi" value={site.name.hi} />
         </>
       ) : null}
       <label>

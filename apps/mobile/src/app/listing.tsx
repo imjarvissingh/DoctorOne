@@ -6,6 +6,7 @@ import {
   SPOKEN_LANGUAGES,
   type Claim,
   type Facets,
+  type ProviderProfile,
 } from '@doctorone/contracts';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
@@ -50,6 +51,7 @@ export default function Listing() {
   const [specialties, setSpecialties] = useState<string[]>([]);
   const [treatments, setTreatments] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ProviderProfile | null>(null);
   const allowed = user?.role === 'doctor' || user?.role === 'hospital';
 
   const load = useCallback(async () => {
@@ -71,12 +73,15 @@ export default function Listing() {
 
   async function submit() {
     const value = (name: string) => (fields[name] ?? '').trim();
+    const site = editing?.sites[0];
     const input = ClaimRequestSchema.safeParse({
-      kind: 'new_listing',
+      ...(editing && site
+        ? { kind: 'edit', providerId: editing.providerId, siteId: site.siteId }
+        : { kind: 'new_listing' }),
       provider: { type, nameEn: value('nameEn'), nameHi: value('nameHi'), languages },
       site: {
-        nameEn: value('nameEn'),
-        nameHi: value('nameHi'),
+        nameEn: site?.name.en ?? value('nameEn'),
+        nameHi: site?.name.hi ?? value('nameHi'),
         addressEn: value('addressEn'),
         addressHi: value('addressHi'),
         cityCode: value('cityCode'),
@@ -122,6 +127,38 @@ export default function Listing() {
     }
   }
 
+  /** Fills the form from the published listing. The map position has to be entered again. */
+  async function startEdit(providerId: string) {
+    try {
+      const provider = await api.provider(providerId);
+      const site = provider.sites[0];
+      if (!site) return;
+      setEditing(provider);
+      setType(provider.type);
+      setLanguages(provider.languages);
+      setGovernment(site.government);
+      setSpecialties(site.specialties.map((s) => s.code));
+      setTreatments(site.treatments.map((s) => s.code));
+      setFields({
+        nameEn: provider.name.en,
+        nameHi: provider.name.hi,
+        addressEn: site.address.en,
+        addressHi: site.address.hi,
+        cityCode: site.city.code,
+        cityEn: site.city.name.en,
+        cityHi: site.city.name.hi,
+        phone: site.phone ?? '',
+      });
+    } catch {
+      setStatus(t.actionFailed);
+    }
+  }
+  const owned = [
+    ...new Set(
+      claims.flatMap((c) => (c.status === 'approved' && c.providerId ? [c.providerId] : [])),
+    ),
+  ];
+
   const coded = (list: Facets['cities'] = []) =>
     list.map((c) => ({ value: c.code, label: c.name[locale] }));
   return (
@@ -144,7 +181,10 @@ export default function Listing() {
           ) : null}
         </Card>
       ))}
-      <Heading>{t.kinds.new_listing}</Heading>
+      {owned.map((id) => (
+        <Button key={id} secondary label={t.editListing} onPress={() => void startEdit(id)} />
+      ))}
+      <Heading>{editing ? t.editListing : t.kinds.new_listing}</Heading>
       <Choice
         label={t.typeLabel}
         options={PROVIDER_TYPES.map((value) => ({ value, label: t.types[value] }))}

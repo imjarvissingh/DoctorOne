@@ -22,7 +22,8 @@ export default async function Page({
       <h1>{page.title}</h1>
       <p className="body">{page.body}</p>
       <p className="muted">
-        {page.attribution} {page.sourceAsOf ? `${t.sourceAsOf} ${day(page.sourceAsOf, locale)}` : ''}
+        {page.attribution}{' '}
+        {page.sourceAsOf ? `${t.sourceAsOf} ${day(page.sourceAsOf, locale)}` : ''}
       </p>
       {page.sourceUrl ? (
         <a href={page.sourceUrl} rel="noreferrer">

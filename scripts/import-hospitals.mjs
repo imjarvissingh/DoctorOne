@@ -5,7 +5,11 @@ import { args, isDate } from './lib/args.mjs';
 import { connect, requireEnv } from './lib/db.mjs';
 import { parseHospitals, RIGHTS, SOURCE_NAME } from './lib/hospitals.mjs';
 
-const { file, 'as-of': asOf, 'dry-run': dryRun } = args(
+const {
+  file,
+  'as-of': asOf,
+  'dry-run': dryRun,
+} = args(
   { file: { type: 'string' }, 'as-of': { type: 'string' }, 'dry-run': { type: 'boolean' } },
   ['file', 'as-of'],
 );
@@ -37,8 +41,21 @@ try {
          address_en = excluded.address_en, address_hi = excluded.address_hi,
          location = excluded.location, phone = excluded.phone, source_as_of = excluded.source_as_of
        where directory.site.verification_state = 'self_reported'`,
-      [r.siteId, r.providerId, r.name, r.address, r.cityCode, r.city, r.lng, r.lat, r.government,
-        r.phone, SOURCE_NAME, asOf, r.sourceKey],
+      [
+        r.siteId,
+        r.providerId,
+        r.name,
+        r.address,
+        r.cityCode,
+        r.city,
+        r.lng,
+        r.lat,
+        r.government,
+        r.phone,
+        SOURCE_NAME,
+        asOf,
+        r.sourceKey,
+      ],
     );
     if (result.rowCount) {
       written += 1;

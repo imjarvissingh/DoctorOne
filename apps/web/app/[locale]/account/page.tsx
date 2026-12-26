@@ -49,11 +49,7 @@ export default async function Page({
           {message}
         </p>
       ) : null}
-      {user ? (
-        <SignedIn user={user} locale={locale} t={t} />
-      ) : (
-        <SignedOut locale={locale} t={t} />
-      )}
+      {user ? <SignedIn user={user} locale={locale} t={t} /> : <SignedOut locale={locale} t={t} />}
     </>
   );
 }
@@ -156,8 +152,7 @@ async function SignedIn({ user, locale, t }: { user: Me; locale: Locale; t: Mess
             {d.direction === 'given' ? t.given : t.received} <strong>{d.otherEmail}</strong>
           </p>
           <p className="muted">
-            {t.purposes[d.purpose]} · {t.bases[d.legalBasis]} · {t.until}{' '}
-            {day(d.expiresAt, locale)}
+            {t.purposes[d.purpose]} · {t.bases[d.legalBasis]} · {t.until} {day(d.expiresAt, locale)}
             {d.revokedAt ? ` · ${t.revoked}` : ''}
           </p>
           {d.direction === 'given' && !d.revokedAt ? (

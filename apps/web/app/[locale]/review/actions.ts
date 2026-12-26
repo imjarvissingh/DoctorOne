@@ -5,7 +5,10 @@ import { redirect } from 'next/navigation';
 import { api } from '../../../lib/api';
 import { locale, text } from '../../../lib/form';
 
-async function run(form: FormData, work: (client: Awaited<ReturnType<typeof api>>) => Promise<void>) {
+async function run(
+  form: FormData,
+  work: (client: Awaited<ReturnType<typeof api>>) => Promise<void>,
+) {
   let ok = false;
   try {
     await work(await api());

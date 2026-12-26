@@ -16,7 +16,9 @@ try {
   const history = await client.query('select version from supabase_migrations.schema_migrations');
   const done = new Set(history.rows.map((r) => r.version));
   let applied = 0;
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+  for (const file of readdirSync(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()) {
     const match = /^(\d{14})_(.+)\.sql$/.exec(file);
     if (!match) throw new Error(`Unexpected migration file name: ${file}`);
     const [, version, name] = match;

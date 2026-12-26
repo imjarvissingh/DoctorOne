@@ -18,12 +18,10 @@ export default async function Page({
   const { locale, t } = await pageLocale(params);
   const { id } = await params;
   const { report, unverified } = await searchParams;
-  const provider = await (await api())
-    .provider(id, unverified === '1')
-    .catch((error: unknown) => {
-      if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return null;
-      throw error;
-    });
+  const provider = await (await api()).provider(id, unverified === '1').catch((error: unknown) => {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return null;
+    throw error;
+  });
   const back = <Link href={`/${locale}`}>{t.back}</Link>;
   if (!provider) {
     return (

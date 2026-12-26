@@ -40,10 +40,9 @@ export class HistoryController {
           );
         } else {
           // Withdrawal also deletes what was saved.
-          await db.query(
-            'update history.consent set withdrawn_at = now() where account_id = $1',
-            [actor.accountId],
-          );
+          await db.query('update history.consent set withdrawn_at = now() where account_id = $1', [
+            actor.accountId,
+          ]);
           await db.query('delete from history.session where account_id = $1', [actor.accountId]);
         }
       },

@@ -93,7 +93,11 @@ function SignedOut() {
         </>
       ) : null}
       <Button label={creating ? t.signUp : t.signIn} onPress={() => void submit()} />
-      <Button secondary label={creating ? t.signIn : t.signUp} onPress={() => setCreating(!creating)} />
+      <Button
+        secondary
+        label={creating ? t.signIn : t.signUp}
+        onPress={() => setCreating(!creating)}
+      />
     </>
   );
 }
@@ -224,9 +228,7 @@ function SignedIn() {
         secondary
         disabled={!confirm}
         label={t.deleteAccount}
-        onPress={() =>
-          void api.deleteAccount().then(signOut, () => setError(t.actionFailed))
-        }
+        onPress={() => void api.deleteAccount().then(signOut, () => setError(t.actionFailed))}
       />
     </>
   );

@@ -67,8 +67,7 @@ export class AuthGuard implements CanActivate {
     const row = await this.db.tx(async (db) => {
       const result = await db.query('select * from identity.resolve_session($1)', [tokenHash]);
       return result.rows[0] as
-        | { account_id: string; role: Role; email: string; usable: boolean }
-        | undefined;
+        { account_id: string; role: Role; email: string; usable: boolean } | undefined;
     });
     if (!row?.usable) throw new ApiException('UNAUTHENTICATED');
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES, [

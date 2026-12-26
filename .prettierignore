@@ -7,3 +7,5 @@ pnpm-lock.yaml
 **/test-results
 **/next-env.d.ts
 docs/engineering/F1_SPIKE_001_RESULTS.md
+dist-android
+pnpm-lock.yaml

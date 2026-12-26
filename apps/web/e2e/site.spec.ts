@@ -61,7 +61,10 @@ test('guest search never puts terms in a URL, and keeps filters across languages
 
   await page.goto('/en');
   await page.getByRole('button', { name: 'Search' }).click();
-  await page.getByRole('link', { name: /View details: Sample Heart Hospital|View details/ }).first().click();
+  await page
+    .getByRole('link', { name: /View details: Sample Heart Hospital|View details/ })
+    .first()
+    .click();
   await emergency(page);
   await page.getByText('Report a mistake in this listing').click();
   await page.getByRole('button', { name: 'Send report' }).click();
@@ -81,7 +84,9 @@ test('search works without JavaScript', async ({ browser }) => {
 
 test('a doctor signs up, a reviewer approves, and the listing is public', async ({ page }) => {
   const email = `doctor-${randomUUID()}@example.test`;
-  const signUp = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create account' }) });
+  const signUp = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Create account' }) });
   await page.goto('/en/account');
   await signUp.getByLabel('Email').fill(email);
   await signUp.getByLabel('Password').fill(password);
@@ -116,7 +121,9 @@ test('a doctor signs up, a reviewer approves, and the listing is public', async 
 
   await page.goto('/en/account');
   await page.getByRole('button', { name: 'Sign out' }).click();
-  const signIn = page.locator('form').filter({ has: page.getByRole('button', { name: 'Sign in' }) });
+  const signIn = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Sign in' }) });
   await signIn.getByLabel('Email').fill(reviewer);
   await signIn.getByLabel('Password').fill(password);
   await signIn.getByRole('button', { name: 'Sign in' }).click();
@@ -135,7 +142,9 @@ test('a doctor signs up, a reviewer approves, and the listing is public', async 
 });
 
 test('a person can give access, export their data and delete the account', async ({ page }) => {
-  const signUp = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create account' }) });
+  const signUp = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Create account' }) });
   await page.goto('/en/account');
   await signUp.getByLabel('Email').fill(`patient-${randomUUID()}@example.test`);
   await signUp.getByLabel('Password').fill(password);

@@ -50,9 +50,9 @@ describe('search contract', () => {
   it('refuses a location without consent', () => {
     const location = { lat: 25.3, lng: 82.9, radiusKm: 10 };
     expect(ProviderSearchSchema.safeParse({ location }).success).toBe(false);
-    expect(ProviderSearchSchema.safeParse({ location: { ...location, consent: true } }).success).toBe(
-      true,
-    );
+    expect(
+      ProviderSearchSchema.safeParse({ location: { ...location, consent: true } }).success,
+    ).toBe(true);
   });
 });
 

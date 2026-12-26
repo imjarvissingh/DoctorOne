@@ -42,7 +42,9 @@ describe('search', () => {
   });
 
   it('matches names in English and Hindi', async () => {
-    expect(names((await search({ query: 'Heart Hospital' })).body)[0]).toBe('Sample Heart Hospital');
+    expect(names((await search({ query: 'Heart Hospital' })).body)[0]).toBe(
+      'Sample Heart Hospital',
+    );
     expect(names((await search({ query: 'नमूना हृदय' })).body)).toContain('Sample Heart Hospital');
     expect((await search({ query: '%%' })).body.items).toEqual([]);
   });
@@ -51,7 +53,11 @@ describe('search', () => {
     const location = { lat: 25.32, lng: 82.98, radiusKm: 30, consent: true };
     const { body } = await search({ location }).expect(200);
     expect(body.items).toHaveLength(5);
-    expect(body.items.every((i: { site: { city: { code: string } } }) => i.site.city.code === 'varanasi')).toBe(true);
+    expect(
+      body.items.every(
+        (i: { site: { city: { code: string } } }) => i.site.city.code === 'varanasi',
+      ),
+    ).toBe(true);
     await search({ location: { lat: 25.32, lng: 82.98, radiusKm: 30 } }).expect(400);
   });
 
@@ -70,7 +76,9 @@ describe('search', () => {
   it('refuses a cursor after the filters or the directory change', async () => {
     const { body } = await search({ limit: 3 }).expect(200);
     await search({ limit: 3, city: 'pune', cursor: body.nextCursor }).expect(400);
-    await owner((db) => db.query('update directory.site set phone = null where id = $1', [SITE(1)]));
+    await owner((db) =>
+      db.query('update directory.site set phone = null where id = $1', [SITE(1)]),
+    );
     const stale = await search({ limit: 3, cursor: body.nextCursor }).expect(409);
     expect(stale.body.code).toBe('CURSOR_STALE');
   });
@@ -105,9 +113,13 @@ describe('search', () => {
 describe('profile and facets', () => {
   it('shows a verified provider and hides others', async () => {
     const server = app.getHttpServer();
-    const { body } = await request(server).get(`/v1/providers/${PROVIDER(3)}`).expect(200);
+    const { body } = await request(server)
+      .get(`/v1/providers/${PROVIDER(3)}`)
+      .expect(200);
     expect(body.sites[0].specialties.map((s: { code: string }) => s.code)).toContain('gynaecology');
-    await request(server).get(`/v1/providers/${PROVIDER(12)}`).expect(404);
+    await request(server)
+      .get(`/v1/providers/${PROVIDER(12)}`)
+      .expect(404);
     await request(server).get('/v1/providers/not-an-id').expect(400);
   });
 

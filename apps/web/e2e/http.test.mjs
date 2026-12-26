@@ -23,7 +23,13 @@ const env = { ...process.env, MIGRATION_DATABASE_URL: owner, DATABASE_URL: appUr
 
 async function until(url) {
   for (let i = 0; i < 100; i += 1) {
-    if (await fetch(url).then((r) => r.ok, () => false)) return;
+    if (
+      await fetch(url).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      return;
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   throw new Error(`${url} did not start`);
@@ -98,8 +104,7 @@ function person() {
     for (const select of form.querySelectorAll('select')) {
       const name = select.getAttribute('name');
       if (name in fields) continue;
-      const chosen =
-        select.querySelector('option[selected]') ?? select.querySelector('option');
+      const chosen = select.querySelector('option[selected]') ?? select.querySelector('option');
       data.append(name, chosen?.getAttribute('value') ?? '');
     }
     for (const [name, value] of Object.entries(fields)) {

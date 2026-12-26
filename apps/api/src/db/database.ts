@@ -31,9 +31,7 @@ export class Database implements OnModuleDestroy {
     const client = await this.pool.connect();
     let broken = false;
     try {
-      await client.query(
-        options.isolation ? 'begin isolation level repeatable read' : 'begin',
-      );
+      await client.query(options.isolation ? 'begin isolation level repeatable read' : 'begin');
       await client.query(
         `select set_config('app.actor_id', $1, true),
                 set_config('app.allow_synthetic', $2, true),

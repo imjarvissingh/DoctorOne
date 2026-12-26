@@ -21,7 +21,9 @@ export default function Health() {
           key={page.slug}
           secondary
           label={page.title}
-          onPress={() => router.push({ pathname: '/condition/[slug]', params: { slug: page.slug } })}
+          onPress={() =>
+            router.push({ pathname: '/condition/[slug]', params: { slug: page.slug } })
+          }
         />
       ))}
     </Screen>

@@ -29,8 +29,14 @@ describe('accounts', () => {
 
   it('refuses self-made reviewers, children and duplicate emails', async () => {
     const body = { email: 'x@example.test', password: PASSWORD, role: 'patient', adult: true };
-    await request(server()).post('/v1/auth/signup').send({ ...body, role: 'reviewer' }).expect(400);
-    await request(server()).post('/v1/auth/signup').send({ ...body, adult: false }).expect(400);
+    await request(server())
+      .post('/v1/auth/signup')
+      .send({ ...body, role: 'reviewer' })
+      .expect(400);
+    await request(server())
+      .post('/v1/auth/signup')
+      .send({ ...body, adult: false })
+      .expect(400);
     await request(server()).post('/v1/auth/signup').send(body).expect(201);
     const again = await request(server()).post('/v1/auth/signup').send(body).expect(409);
     expect(again.body.code).toBe('SIGNUP_FAILED');

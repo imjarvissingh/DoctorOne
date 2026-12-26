@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Body, Controller, Headers, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IdempotencyKeySchema, ListingReportSchema, type ListingReport } from '@doctorone/contracts';
+import {
+  IdempotencyKeySchema,
+  ListingReportSchema,
+  type ListingReport,
+} from '@doctorone/contracts';
 import { ApiException } from '../common/errors';
 import { Zod, ZodDoc } from '../common/validation';
 import { Database } from '../db/database';

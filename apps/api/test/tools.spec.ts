@@ -34,10 +34,22 @@ it('imports hospitals as unverified, repeatably', async () => {
 });
 
 it('keeps imported condition text as a draft until approved', async () => {
-  run('import-conditions.mjs', ['--medlineplus', fixture('medlineplus.xml'), '--as-of', '2026-12-24']);
+  run('import-conditions.mjs', [
+    '--medlineplus',
+    fixture('medlineplus.xml'),
+    '--as-of',
+    '2026-12-24',
+  ]);
   const server = app.getHttpServer();
   expect((await request(server).get('/v1/conditions?locale=en').expect(200)).body).toEqual([]);
-  run('publish-condition.mjs', ['--slug', 'sample-topic', '--locale', 'en', '--approval-ref', 'T-1']);
+  run('publish-condition.mjs', [
+    '--slug',
+    'sample-topic',
+    '--locale',
+    'en',
+    '--approval-ref',
+    'T-1',
+  ]);
   const page = await request(server).get('/v1/conditions/sample-topic?locale=en').expect(200);
   expect(page.body.attribution).toContain('MedlinePlus');
 });

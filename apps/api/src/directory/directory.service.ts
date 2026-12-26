@@ -206,27 +206,32 @@ export class DirectoryService {
   }
 
   async facets(): Promise<Facets> {
-    return this.db.tx(async (db) => {
-      const cities = await db.query(
-        `select distinct s.city_code as code, s.city_en as en, s.city_hi as hi
+    return this.db.tx(
+      async (db) => {
+        const cities = await db.query(
+          `select distinct s.city_code as code, s.city_en as en, s.city_hi as hi
          from directory.site s join directory.provider p on p.id = s.provider_id
          where ${ELIGIBLE} order by en`,
-        [this.config.allowSynthetic, this.config.showUnverifiedSources],
-      );
-      const list = async (table: 'specialty' | 'treatment') =>
-        (
-          await db.query(`select code, name_en as en, name_hi as hi from directory.${table}
+          [this.config.allowSynthetic, this.config.showUnverifiedSources],
+        );
+        const list = async (table: 'specialty' | 'treatment') =>
+          (
+            await db.query(`select code, name_en as en, name_hi as hi from directory.${table}
                           order by name_en`)
-        ).rows;
-      const named = (rows: { code: string; en: string; hi: string }[]) => {
-        const seen = new Map(rows.map((r) => [r.code, { code: r.code, name: { en: r.en, hi: r.hi } }]));
-        return [...seen.values()];
-      };
-      return {
-        cities: named(cities.rows),
-        specialties: named(await list('specialty')),
-        treatments: named(await list('treatment')),
-      };
-    }, { showUnverified: this.config.showUnverifiedSources });
+          ).rows;
+        const named = (rows: { code: string; en: string; hi: string }[]) => {
+          const seen = new Map(
+            rows.map((r) => [r.code, { code: r.code, name: { en: r.en, hi: r.hi } }]),
+          );
+          return [...seen.values()];
+        };
+        return {
+          cities: named(cities.rows),
+          specialties: named(await list('specialty')),
+          treatments: named(await list('treatment')),
+        };
+      },
+      { showUnverified: this.config.showUnverifiedSources },
+    );
   }
 }

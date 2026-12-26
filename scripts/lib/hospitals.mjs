@@ -74,11 +74,16 @@ export function parseHospitals(csv) {
   });
   const headers = Object.keys(rows[0] ?? {});
   const column = Object.fromEntries(
-    Object.entries(COLUMNS).map(([field, names]) => [field, names.find((n) => headers.includes(n))]),
+    Object.entries(COLUMNS).map(([field, names]) => [
+      field,
+      names.find((n) => headers.includes(n)),
+    ]),
   );
   const missing = REQUIRED.filter((field) => !column[field]);
   if (missing.length) {
-    throw new Error(`Columns not found for: ${missing.join(', ')}. The file has: ${headers.join(', ')}`);
+    throw new Error(
+      `Columns not found for: ${missing.join(', ')}. The file has: ${headers.join(', ')}`,
+    );
   }
 
   const records = [];

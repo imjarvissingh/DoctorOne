@@ -43,7 +43,9 @@ describe('listing', () => {
         }}
       />,
     );
-    expect(screen.getByText(/Not verified by DoctorOne.*Sample directory.*2026-11-26/)).toBeTruthy();
+    expect(
+      screen.getByText(/Not verified by DoctorOne.*Sample directory.*2026-11-26/),
+    ).toBeTruthy();
     expect(screen.queryByText(/Details checked on/)).toBeNull();
   });
 });

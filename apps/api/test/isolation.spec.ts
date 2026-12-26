@@ -115,7 +115,9 @@ it('D5: a revocation waits for a delegated read already running', async () => {
   await second.connect();
   await db.query('begin');
   await db.query(`select set_config('app.actor_id', $1, true)`, [carer]);
-  expect((await db.query('select history.lock_delegation($1) as ok', [alice])).rows[0].ok).toBe(true);
+  expect((await db.query('select history.lock_delegation($1) as ok', [alice])).rows[0].ok).toBe(
+    true,
+  );
   await second.query('begin');
   await second.query(`select set_config('app.actor_id', $1, true)`, [alice]);
   await second.query(`set local lock_timeout = '300ms'`);

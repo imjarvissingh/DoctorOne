@@ -15,7 +15,9 @@ export class AdminController {
   constructor(private readonly db: Database) {}
 
   private async decide(actor: SignedIn, sql: string, params: unknown[]) {
-    const done = await this.db.tx(async (db) => (await db.query(sql, params)).rows[0].ok, { actor });
+    const done = await this.db.tx(async (db) => (await db.query(sql, params)).rows[0].ok, {
+      actor,
+    });
     if (!done) throw new ApiException('NOT_FOUND');
   }
 

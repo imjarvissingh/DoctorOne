@@ -11,11 +11,7 @@ import {
   type Login,
   type Signup,
 } from './account';
-import {
-  ConditionDraftSchema,
-  ConditionSchema,
-  ConditionSummarySchema,
-} from './conditions';
+import { ConditionDraftSchema, ConditionSchema, ConditionSummarySchema } from './conditions';
 import {
   FacetsSchema,
   ProviderProfileSchema,
