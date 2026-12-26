@@ -17,7 +17,7 @@ Under `/v1`, review OpenAPI before implementation. Validate Zod schemas, bound p
 | POST /admin/verifications/:id/decision and POST /admin/verifications/:id/documents/:docId/download | Separate live reviewer permission, audit each decision and access. |
 | POST /history/consent and GET /history/sessions | Explicit opt-in or withdrawal and scoped reads only. |
 | POST or DELETE /delegations | Authorized subject or verified representative grants or revokes scoped access. |
-| POST /symptoms/search | Disabled. If mounted return 503 CLINICAL_ENGINE_INACTIVE without fixtures. Future body would carry locale, age context, caregiver authority and confirmed symptoms with unknowns. |
+| POST /symptoms/search | Disabled. If mounted return 503 CLINICAL_ENGINE_INACTIVE without fixtures. Future body would carry locale, age context, caregiver authority and confirmed symptoms with unknowns. Show the 112 line with this response. |
 | GET /conditions/:slug | Withhold until licensed and clinically reviewed per locale. |
 | POST /admin/clinical/emergency-stop | Proposed restricted audited halt independent of manifest signing. |
 

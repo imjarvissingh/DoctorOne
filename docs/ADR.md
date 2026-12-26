@@ -21,7 +21,7 @@ Use v0.3.0 numbering. These dispositions supersede conflicting research proposal
 | ADR-009 | Modular NestJS keeps API compute portable. Hosting deferred under OWN-003 and OWN-007. |
 | ADR-010 | Hold terminology use until rights and clinical review clear. |
 | ADR-011 | Payment-independent ranking protects discovery. OWN-004 and OWN-006 govern qualification. |
-| ADR-012 | Retire all fixed cohort predicates. SAFETY governs precedence and separate live controls. OWN-005 defers expiry. |
+| ADR-012 | Retire all fixed cohort predicates except the proposed newborn stop in SAFETY. SAFETY governs precedence and separate live controls. OWN-005 defers expiry. |
 
 For changes record context, alternatives, tradeoffs, owner, date, status, evidence, superseded revision and rollback in a reviewed PR.
 

@@ -21,7 +21,7 @@ status: review-required
 | P09 | Independent verification | D6 |
 | P10 | English and Hindi | bilingual parity |
 | P11 | Approved cohort binding | gap rejection |
-| P12 | Newborn caregiver scope | disabled pathway |
+| P12 | Newborn stop, 0 to 28 days | tested at days 0, 27, 28 and 29 |
 | P13 | Pediatric safeguards | unsupported scope denial |
 | P14 | Delegated authority | D5 |
 | P15 | Listing correction | moderation review |
