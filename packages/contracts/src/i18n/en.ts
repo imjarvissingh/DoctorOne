@@ -1,7 +1,7 @@
 export const en = {
   appName: 'DoctorOne',
   tagline: 'Find doctors and hospitals across India',
-  emergencyLine: 'In an emergency, call 112.',
+  emergencyLine: 'Emergency? Call 112',
   emergencyCall: 'Call 112',
   skipToContent: 'Skip to content',
   languageSwitch: 'हिन्दी में देखें',

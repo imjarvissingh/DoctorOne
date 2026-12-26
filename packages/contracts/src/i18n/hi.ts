@@ -4,7 +4,7 @@ import type { Messages } from './en';
 export const hi: Messages = {
   appName: 'DoctorOne',
   tagline: 'भारत भर में डॉक्टर और अस्पताल खोजें',
-  emergencyLine: 'आपातकाल में 112 पर कॉल करें।',
+  emergencyLine: 'आपातकाल? 112 पर कॉल करें',
   emergencyCall: '112 पर कॉल करें',
   skipToContent: 'मुख्य सामग्री पर जाएँ',
   languageSwitch: 'View in English',

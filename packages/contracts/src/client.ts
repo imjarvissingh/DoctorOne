@@ -83,8 +83,9 @@ export function createApiClient(options: ApiClientOptions) {
     async search(input: ProviderSearchInput): Promise<SearchResponse> {
       return SearchResponseSchema.parse(await send('POST', '/providers/search', input));
     },
-    async provider(providerId: string): Promise<ProviderProfile> {
-      return ProviderProfileSchema.parse(await call(`/providers/${id(providerId)}`));
+    async provider(providerId: string, includeUnverified = false): Promise<ProviderProfile> {
+      const query = includeUnverified ? '?includeUnverified=true' : '';
+      return ProviderProfileSchema.parse(await call(`/providers/${id(providerId)}${query}`));
     },
     async facets(): Promise<Facets> {
       return FacetsSchema.parse(await call('/facets'));

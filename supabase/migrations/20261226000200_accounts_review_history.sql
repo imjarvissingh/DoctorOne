@@ -152,6 +152,19 @@ create table history.delegation (
   check (subject_id <> delegate_id)
 );
 
+-- Holds the grant row so a revocation waits for a delegated read that is already running.
+create function history.lock_delegation(p_subject uuid) returns boolean
+  language plpgsql security definer set search_path = history, pg_temp as
+$$
+begin
+  perform 1 from history.delegation
+  where subject_id = p_subject and delegate_id = identity.actor_id() and scope = 'history:read'
+    and revoked_at is null and expires_at > clock_timestamp()
+  for share;
+  return found;
+end
+$$;
+
 create table verification.claim (
   id uuid primary key,
   account_id uuid not null references identity.account (id) on delete cascade,
@@ -475,3 +488,5 @@ grant update (revoked_at) on history.delegation to app_user;
 grant select, insert on verification.claim, verification.document to app_user;
 grant select on verification.provider_owner to app_user;
 grant select on knowledge.condition to app_user;
+-- Row-level security lets only a live reviewer read reports.
+grant select on moderation.listing_report to app_user;
