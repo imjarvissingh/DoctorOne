@@ -1,0 +1,5 @@
+Sr_No,Location_Coordinates,Location,Hospital_Name,Hospital_Category,Hospital_Care_Type,State,District,Pincode,Telephone,Mobile_Number,Hospital_Primary_Email_Id
+1,"25.3200, 82.9800",Sample Road,"Sample Imported Hospital, Block A",Public/ Government,Hospital,Uttar Pradesh,Varanasi,221001,0542-2000000,9800000000,person@example.test
+2,"25.3300, 82.9900",Sample Lane,Sample Primary Health Centre Imported,Public,Primary Health Centre,Uttar Pradesh,Varanasi,221002,9800000000,0,
+3,"0,0",Nowhere,Sample Bad Coordinates,Private,Clinic,Uttar Pradesh,Varanasi,221003,0,0,
+4,"25.3400, 82.9700",Sample Street,,Private,Clinic,Uttar Pradesh,Varanasi,221004,0,0,

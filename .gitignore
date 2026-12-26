@@ -1,3 +1,17 @@
+# Node, Next.js and Expo
+node_modules/
+.next/
+.expo/
+dist/
+dist-android/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+
+# The Python template below ignores any folder called lib/; this project uses lib/ for source.
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -14,8 +28,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
 parts/
 sdist/
 var/
