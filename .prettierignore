@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+**/dist
+**/.next
+**/.expo
+**/coverage
+**/playwright-report
+**/test-results
+**/next-env.d.ts
+docs/engineering/F1_SPIKE_001_RESULTS.md
