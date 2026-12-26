@@ -1,3 +1,9 @@
+---
+document_id: DO-README
+version: 0.3.1
+status: review-required
+---
+
 # DoctorOne
 
 India-first healthcare information and doctor and hospital discovery, as a website and an Android
@@ -108,3 +114,11 @@ Nothing is downloaded or committed for you.
 
 [Compatibility results](docs/engineering/F1_SPIKE_001_RESULTS.md) list what ran, what did not, and
 what is still missing.
+
+## Specifications
+
+Start with the [engineering index](docs/INDEX.md) and the [contributor guide](CONTRIBUTING.md). The
+specifications are proposals awaiting review. The [status page](docs/STATUS.md) says what is built
+and what is open.
+
+> [Clinical restrictions](docs/SAFETY.md) apply throughout. Public assessment and synthetic exposure are prohibited. No approved production rules, validated probabilities or clinical validation. Directory work is independent. Licensing, professional and legal/regulatory review remain pending.
