@@ -20,6 +20,8 @@ const children = [];
 let apiLog = '';
 
 const env = { ...process.env, MIGRATION_DATABASE_URL: owner, DATABASE_URL: appUrl };
+// What a browser sends with a form posted from a page under `Referrer-Policy: no-referrer`.
+const BROWSER_FORM = { origin: 'null', 'sec-fetch-site': 'same-origin' };
 
 async function until(url) {
   for (let i = 0; i < 100; i += 1) {
@@ -113,7 +115,7 @@ function person() {
     const response = await request(from.url, {
       method: 'POST',
       body: data,
-      headers: { origin: WEB },
+      headers: BROWSER_FORM,
     });
     if (response.status >= 300 && response.status < 400) {
       return page(response.headers.get('location'));
@@ -212,7 +214,7 @@ test('a doctor signs up, a reviewer approves, and the listing is public', async 
   const file = await reviewer.request('/en/review/document', {
     method: 'POST',
     body,
-    headers: { origin: WEB },
+    headers: BROWSER_FORM,
   });
   assert.equal(file.status, 200);
   assert.equal(await file.text(), '%PDF-1.4 sample');
@@ -229,6 +231,24 @@ test('a doctor signs up, a reviewer approves, and the listing is public', async 
     specialty: 'neurology',
   });
   assert.deepEqual(headings(found), ['Web Test Doctor']);
+});
+
+test('a form sent from another site is refused', async () => {
+  const guest = person();
+  const home = await guest.page('/en');
+  const form = home.root.querySelectorAll('form').find((f) => f.querySelector('select'));
+  for (const headers of [
+    { origin: 'null', 'sec-fetch-site': 'cross-site' },
+    { origin: 'https://elsewhere.example', 'sec-fetch-site': 'cross-site' },
+    { origin: 'null' },
+  ]) {
+    const data = new FormData();
+    for (const input of form.querySelectorAll('input')) {
+      data.append(input.getAttribute('name') ?? '', input.getAttribute('value') ?? '');
+    }
+    const response = await guest.request('/en', { method: 'POST', body: data, headers });
+    assert.ok(response.status >= 400, JSON.stringify(headers));
+  }
 });
 
 test('a person can turn history on, give access, export and delete', async () => {
